@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-11-28T03:09:19.683390+00:00",
-  "totalJobs": 115,
+  "lastUpdated": "2026-11-29T03:10:04.682830+00:00",
+  "totalJobs": 114,
   "sources": [
     "Anthropic",
     "HackerNews",
@@ -8,6 +8,73 @@
     "WeWorkRemotely"
   ],
   "jobs": [
+    {
+      "id": "rok-remote-senior-full-stack-engineer-react-node-backend-focused-real-estate-brazil-remote-truelogic-software-1138238",
+      "company": "Truelogic Software",
+      "position": "Senior Full-stack Engineer (React/Node) (Backend-Focused) - Real Estate  - Brazil/Remote",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "About Truelogic At Truelogic we are a leading provider of nearshore staff augmentation services headquartered in New York. For over two decades, we’ve been delivering top-tier technology solutions to companies of all sizes, from innovative startups to industry leaders, helping them achieve their...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-full-stack-engineer-react-node-backend-focused-real-estate-brazil-remote-truelogic-software-1138238",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-full-stack-engineer-react-node-backend-focused-real-estate-brazil-remote-truelogic-software-1138238",
+      "postedAt": "2026-11-28T01:40:41+00:00",
+      "tags": [
+        "React",
+        "Next.js",
+        "TypeScript",
+        "Node.js",
+        "PostgreSQL",
+        "Claude Code"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-data-scientist-enterprise-analytics-gitlab-1138232",
+      "company": "GitLab",
+      "position": "Data Scientist, Enterprise Analytics",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk, and accelerate digital transformation. More than 50 million registered users and more than 50% of the...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-data-scientist-enterprise-analytics-gitlab-1138232",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-data-scientist-enterprise-analytics-gitlab-1138232",
+      "postedAt": "2026-11-27T23:40:34+00:00",
+      "tags": [
+        "Python",
+        "Rust",
+        "Claude Code"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-founding-engineer-3y-health-1138213",
+      "company": "3Y Health",
+      "position": "Founding Engineer",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "About 3Y Health 3Y Health is building the operating system for healthcare practices, an AI-native platform that helps clinicians start, run and grow their practice. We work as a managed services organization (MSO): along with the software, our operations team runs the back office for the clinics we...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-founding-engineer-3y-health-1138213",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-founding-engineer-3y-health-1138213",
+      "postedAt": "2026-11-27T03:20:38+00:00",
+      "tags": [
+        "React",
+        "Next.js",
+        "TypeScript",
+        "Python",
+        "PostgreSQL",
+        "AWS",
+        "Claude Code",
+        "Cursor",
+        "React Native",
+        "Kotlin"
+      ],
+      "companyIcon": ""
+    },
     {
       "id": "rok-remote-senior-software-engineer-3y-health-1138212",
       "company": "3Y Health",
@@ -159,79 +226,6 @@
       "postedAt": "2026-11-25T13:40:34+00:00",
       "tags": [
         "React"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-paid-media-specialist-kinsta-1138126",
-      "company": "Kinsta",
-      "position": "Paid Media Specialist",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Kinsta is one of the top providers of managed hosting for WordPress, with a growing club of 230,000+ businesses including startups, universities, and Fortune 500 firms. We're motivated by excellent quality and proud to have received a 97% satisfaction rating from our customers. That's because, to...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-paid-media-specialist-kinsta-1138126",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-paid-media-specialist-kinsta-1138126",
-      "postedAt": "2026-11-25T10:40:30+00:00",
-      "tags": [
-        "JavaScript",
-        "AWS"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-senior-implementation-consultant-pharmacovigilance-reporting-remote-veeva-systems-1138115",
-      "company": "Veeva Systems",
-      "position": "Senior Implementation Consultant - Pharmacovigilance Reporting (Remote)",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Veeva Systems is a mission-driven organization and pioneer in industry cloud, helping life sciences companies bring therapies to patients faster. As one of the fastest-growing SaaS companies in history, we surpassed $3B in revenue in our last fiscal year with extensive growth potential ahead. At...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-implementation-consultant-pharmacovigilance-reporting-remote-veeva-systems-1138115",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-implementation-consultant-pharmacovigilance-reporting-remote-veeva-systems-1138115",
-      "postedAt": "2026-11-25T09:00:28+00:00",
-      "tags": [
-        "AWS"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-knowledge-engineer-jobgether-1138105",
-      "company": "Jobgether",
-      "position": "Knowledge Engineer",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "This position is listed on behalf of a partner company, which manages all applications and next steps. Our partner is looking for a Knowledge Engineer based in the United States. The Knowledge Engineer will play a pivotal role in building the knowledge infrastructure and AI-powered systems that...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-knowledge-engineer-jobgether-1138105",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-knowledge-engineer-jobgether-1138105",
-      "postedAt": "2026-11-25T07:28:47+00:00",
-      "tags": [
-        "JavaScript",
-        "Python",
-        "Rust",
-        "AWS",
-        "Rails"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-senior-executive-assistant-office-of-the-cro-est-cst-gitlab-1138103",
-      "company": "GitLab",
-      "position": "Senior Executive Assistant, Office of the CRO (EST / CST)",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk, and accelerate digital transformation. More than 50 million registered users and more than 50% of the...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-executive-assistant-office-of-the-cro-est-cst-gitlab-1138103",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-executive-assistant-office-of-the-cro-est-cst-gitlab-1138103",
-      "postedAt": "2026-11-25T00:00:29+00:00",
-      "tags": [
-        "Rust"
       ],
       "companyIcon": ""
     },
