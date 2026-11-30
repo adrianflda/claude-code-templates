@@ -79,8 +79,8 @@ Communication model:
    another round.
    - **Design** (T1+; skipped as in Step 0 when the design is settled): dispatch the
      **designer** with the ticket text and the contract; it writes a fresh `design.md` in
-     the contract's folder. A design file without fit findings, options and an empty
-     `## Chosen option`, or a designer that could not read the ticket, is not
+     the contract's folder. A design file without the "What already exists" part, fit
+     findings, options and an empty `## Chosen option`, or a designer that could not read the ticket, is not
      "no findings": re-run it or ask the human.
    - **Intention gate** — pause once, before any code, with the contract, the review
      report and the design file together. The human approves (or edits) the contract
