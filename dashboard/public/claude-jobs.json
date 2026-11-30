@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-11-29T03:10:04.682830+00:00",
-  "totalJobs": 114,
+  "lastUpdated": "2026-11-30T03:11:51.784383+00:00",
+  "totalJobs": 113,
   "sources": [
     "Anthropic",
     "HackerNews",
@@ -209,23 +209,6 @@
       "tags": [
         "Rust",
         "Go"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-lifecycle-marketing-manager-lifeforce-1138144",
-      "company": "Lifeforce",
-      "position": "Lifecycle Marketing Manager",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Employment type: Full-time Experience: 4+ years Reports to: Chris Stella, VP Growth About Lifeforce We are in the early stages of a generational shift in how people approach their health. No longer satisfied with the reactive, fragmented care offered by the traditional healthcare system, millions...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-lifecycle-marketing-manager-lifeforce-1138144",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-lifecycle-marketing-manager-lifeforce-1138144",
-      "postedAt": "2026-11-25T13:40:34+00:00",
-      "tags": [
-        "React"
       ],
       "companyIcon": ""
     },
