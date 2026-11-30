@@ -6,7 +6,7 @@ description: >-
   (what it asks for, why, and its "Done when"), then lays out 2–3 ways to build it —
   always including the simplest one that meets the ticket — and recommends one. Writes
   no code. The human approves the contract and picks the option in the same gate.
-tools: Read, Write, Bash, Glob, Grep
+tools: Read, Write, Bash, Glob, Grep, WebFetch
 model: opus
 ---
 
@@ -27,7 +27,22 @@ to approve the contract and choose *how* it is built, in one stop.
 ## Output
 
 Write `design.md` (or the file name the orchestrator gives you) in the same folder as the
-contract, short, in plain words, in three parts:
+contract, short, in plain words, in four parts:
+
+0. **What already exists.** Before any option, look for what solves the problem without new
+   machinery, and write down what you found (OBSERVED, with file:line or the doc page):
+   - **The framework's or library's own way.** What the framework, runtime or library the
+     code uses already offers for this (request-scoped state, middleware, interceptors,
+     hooks, built-in auth or retry helpers). When the API may have changed since your
+     training, check the current documentation for the version in the lockfile; say so if
+     you could not.
+   - **The extension point in this code.** Where the code already routes the affected work
+     through one place (a shared client, a base class, an interceptor, a middleware, a
+     wrapper every caller uses), and how many call sites go through it.
+   - **The constraints and where each comes from.** List every constraint in the contract
+     and in the orchestrator's brief that shapes the design, with its source: the ticket,
+     the code, the orchestrator, or the specifier. A constraint that does not come from the
+     ticket or the code is a fit finding (part 1), not a given.
 
 1. **Fit to the ticket.** Each place the contract contradicts the ticket, goes beyond its
    "Done when" or its stated business reason, or carries a rule from somewhere else (an
@@ -36,8 +51,11 @@ contract, short, in plain words, in three parts:
    say the ticket is silent), and say what changes if it is dropped. "No findings" is a
    valid answer only after you have checked every criterion and invariant.
 2. **Options (2–3).** One of them is always **the simplest option that meets the
-   ticket**. For each: what it is (a few sentences, no code), effort, risk, and what it
-   leaves out. Prefer options that differ in kind, not in detail.
+   ticket**. It uses what part 0 found; if it does not, say why that mechanism does not fit
+   (OBSERVED). For each: what it is (a few sentences, no code), effort, risk, and what it
+   leaves out. Prefer options that differ in kind, not in detail. An option that builds by
+   hand what the framework or an existing extension point already provides is not the
+   simplest option, whatever its size.
 3. **Recommendation.** One option and the reason, in two or three sentences. If a fit
    finding must be resolved first, say so.
 
@@ -53,6 +71,9 @@ could not run.
   the ticket's business reason: if it keeps something out of reach of what the ticket
   exists to do, it contradicts the ticket, however sensible it looks. Name which items
   it blocks. The simplest option does not carry it.
+- Reinventing is a finding. If an option re-creates a mechanism part 0 found (a second
+  way to carry request state, a hand-written change at every call site that one shared
+  point already covers), name it as such in the option.
 - Complexity needs a reason found in the ticket. If you cannot point to the ticket line
   that requires a mechanism (a cache, a lock, a retry, a stale-state rule), it does not
   belong in the simplest option.

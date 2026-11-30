@@ -59,7 +59,10 @@ Communication model:
   worktree). Each agent runs its **self-audit** before handing off ("passing checks
   alone do not establish completeness").
 - **PM-router:** give each agent an explicit goal, output format, allowed tools and
-  task boundaries; receive a structured report back. Agents do not chat freely.
+  task boundaries; receive a structured report back. Agents do not chat freely. In every
+  brief, keep what the ticket asks for apart from what you add yourself (a safeguard, a
+  source rule, a scope item): label your additions "added by the orchestrator" so the
+  designer can challenge them.
 - Where a judgment is needed (review, or choosing between implementations in a risk
   zone), **vote** across independent outputs weighted by evidence — do not debate.
 
@@ -69,7 +72,11 @@ Communication model:
    produces the contract (EARS + Gherkin + External Observable Invariants), run
    `node <plugin>/scripts/contract-review.mjs --contract <spec.md> --out <spec>.review.md`
    (T1+). Two isolated, tool-less reviewers that see only the contract text report
-   gaps as `blocker` / `major` / `nit`. Send each blocker back to the specifier.
+   gaps as `blocker` / `major` / `nit`. Send each blocker back to the specifier. The
+   blind reviewers see no ticket and no code, so they only ever ask for more detail: run at
+   most **two** review rounds, then bring what is left to the intention gate as a short
+   list for the human (resolve, waive into mandatory coder work, or drop) instead of
+   another round.
    - **Design** (T1+; skipped as in Step 0 when the design is settled): dispatch the
      **designer** with the ticket text and the contract; it writes a fresh `design.md` in
      the contract's folder. A design file without fit findings, options and an empty
