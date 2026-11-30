@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-30
+
+### Changed
+
+- Designer: a new first part, "What already exists". Before proposing options it records the
+  framework's or library's own mechanism for the problem (checking current docs when the API
+  may have changed), the extension point in the code that the affected calls already pass
+  through, and every design constraint with its source (ticket, code, orchestrator,
+  specifier). A constraint that comes from neither the ticket nor the code is a fit finding.
+  The simplest option must use what was found or say why it does not fit, and an option that
+  rebuilds an existing mechanism is named as such. The designer gets `WebFetch` for the docs
+  check. Reason: on a real ticket the pipeline offered three hand-built designs (12–20 h)
+  while the framework's request-scoped cookies and an existing empty HTTP interceptor solved
+  it in one place (3–5 h); only the human noticed.
+- Forge: the blind contract review runs at most two rounds. The reviewers see no ticket and no
+  code, so each round adds detail without converging; what is left goes to the intention gate
+  as a short list (resolve, waive into mandatory coder work, or drop).
+- Forge: in every brief the orchestrator labels what it adds beyond the ticket ("added by the
+  orchestrator") so the designer can challenge it.
+
 ## [0.15.0] - 2026-11-27
 
 ### Changed
