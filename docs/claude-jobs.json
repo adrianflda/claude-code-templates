@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-11-30T03:11:51.784383+00:00",
+  "lastUpdated": "2026-12-01T03:13:41.816291+00:00",
   "totalJobs": 113,
   "sources": [
     "Anthropic",
@@ -8,6 +8,23 @@
     "WeWorkRemotely"
   ],
   "jobs": [
+    {
+      "id": "rok-remote-principal-ai-architect-oleole-travoom-1138353",
+      "company": "Travoom",
+      "position": "Principal AI Architect â OleOle",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Company Description Company Description OleOle is building a global social network and messaging platform for football fans. Our mission is to create a single global community where supporters can follow their club and country, connect with other fans, message and call each other, follow live...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-principal-ai-architect-oleole-travoom-1138353",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-principal-ai-architect-oleole-travoom-1138353",
+      "postedAt": "2026-11-30T01:40:44+00:00",
+      "tags": [
+        "Python"
+      ],
+      "companyIcon": ""
+    },
     {
       "id": "rok-remote-senior-full-stack-engineer-react-node-backend-focused-real-estate-brazil-remote-truelogic-software-1138238",
       "company": "Truelogic Software",
@@ -119,21 +136,6 @@
         "Cursor",
         "Copilot"
       ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-social-media-community-manager-the-global-talent-co-1138206",
-      "company": "The Global Talent Co.",
-      "position": "Social Media & Community Manager",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Social Media & Community Manager Full-time (flexible, results-based hours), Remote About Us At The Global Talent Co., we provide opportunities to work with leading innovative technology companies worldwide, offering stable employment, competitive compensation, career growth, and access to a...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-social-media-community-manager-the-global-talent-co-1138206",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-social-media-community-manager-the-global-talent-co-1138206",
-      "postedAt": "2026-11-27T01:00:40+00:00",
-      "tags": [],
       "companyIcon": ""
     },
     {
@@ -1868,8 +1870,8 @@
       "id": "anth-5391062008",
       "company": "Anthropic",
       "position": "AI Outcomes Manager, Financial Services",
-      "location": "San Francisco, CA | Seattle, WA | New York City, NY | Washington, DC",
-      "remote": false,
+      "location": "Austin, TX | Remote-Friendly, United States; Chicago, IL; San Francisco, CA | Se",
+      "remote": true,
       "salary": "",
       "description": "Join Anthropic's Customer Success team as an AI Outcome Manager in a high-impact role driving AI adoption across our Financial Services segment. As an AI Outcome Manager for FSI, you'll be the strategic partner and a trusted advisor to our most complex customers with a portfolio spanning Banking,...",
       "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5391062008",
