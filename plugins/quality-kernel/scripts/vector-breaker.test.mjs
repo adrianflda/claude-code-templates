@@ -331,3 +331,32 @@ test("runVectors (BT-B7): an invalid breaker.probeTimeoutMs fails closed before 
   assert.deepEqual(out.vectors, []);
   assert.equal(calls, 0);
 });
+
+// --- breaker-timeouts review: the probe limit actually handed to spawnSync (contract's spawn-recorder) ---
+async function recordedProbeTimeout(config) {
+  const { spawnSync } = await import("node:child_process");
+  const { mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join, dirname } = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const here = dirname(fileURLToPath(import.meta.url));
+  const recorder = join(here, "..", "docs", "specs", "breaker-timeouts", "fixtures", "spawn-recorder.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "qk-rec-"));
+  const log = join(dir, "spawn.log");
+  const script = `import { runVectors } from ${JSON.stringify(join(here, "vector-breaker.mjs"))};
+const blind = { systemUrl: "http://127.0.0.1:1", probeCmd: "true # qk-recorded", qaProcedure: "", invariants: [{ id: "INV-1", expected: "x" }] };
+const vector = { invariant: "INV-1", http: { requests: [{ method: "GET", path: "/" }], expect: { json: [{ pointer: "/a", equals: 1 }] } } };
+await runVectors({ vectors: [vector], blind, config: ${JSON.stringify(config)}, httpRunner: async () => ({ result: "HOLDS" }) });`;
+  try {
+    spawnSync("node", ["--import", recorder, "--input-type=module", "-e", script], { encoding: "utf8", env: { ...process.env, QK_SPAWN_LOG: log } });
+    const calls = readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    return calls.find((c) => c.fn === "spawnSync" && c.cmd === "true # qk-recorded").timeout;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+test("runVectors (BT-B1): with no config the contract probe gets a limit of exactly 60000 ms", async () => {
+  assert.equal(await recordedProbeTimeout(null), 60000);
+  assert.equal(await recordedProbeTimeout({ breaker: {} }), 60000);
+});
+test("runVectors (BT-B2): breaker.probeTimeoutMs N hands exactly N ms to the probe", async () => {
+  assert.equal(await recordedProbeTimeout({ breaker: { probeTimeoutMs: 4321 } }), 4321);
+});

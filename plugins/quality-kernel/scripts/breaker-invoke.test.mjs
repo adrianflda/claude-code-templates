@@ -274,3 +274,29 @@ test('CLI (BT-E4/E5) — a failed breaker`s own reason is appended after the exi
   r = invoke([], `printf '%s\\n' '{"reason":"a\\nb"}'; exit 4`);
   assert.match(lastJson(r).reason, /breaker said: a b$/);
 });
+
+// --- breaker-timeouts review: the limit actually handed to spawnSync (recorded via the contract's spawn-recorder) ---
+const recorder = join(here, '..', 'docs', 'specs', 'breaker-timeouts', 'fixtures', 'spawn-recorder.mjs');
+function recordedBreakerTimeout(extra) {
+  const dir = mkdtempSync(join(tmpdir(), 'qk-rec-'));
+  const log = join(dir, 'spawn.log');
+  try {
+    spawnSync('node', ['--import', recorder, cli, '--contract', exampleMd, '--probe', 'true', '--url', 'http://x', ...extra, '--breaker', 'echo qk-recorded'],
+      { encoding: 'utf8', env: { ...process.env, QK_SPAWN_LOG: log } });
+    const calls = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    return calls.find((c) => c.fn === 'spawnSync' && c.cmd === 'echo qk-recorded').timeout;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+test('CLI (BT-A1) — without --timeout-ms the breaker command gets a limit of exactly 600000 ms', () => {
+  assert.strictEqual(recordedBreakerTimeout([]), 600000);
+});
+test('CLI (BT-A2) — --timeout-ms N hands exactly N ms to the breaker command', () => {
+  assert.strictEqual(recordedBreakerTimeout(['--timeout-ms', '12345']), 12345);
+});
+test('CLI (BT-E4) — a stderr fallback reason is used when stdout has no reason, and a CRLF in a reason becomes spaces', () => {
+  let r = invoke([], `echo '{"verdict":"BREAKER_PASS"}'; echo boom >&2; exit 3`);
+  assert.strictEqual(lastJson(r).reason, 'breaker exited 3 — a verdict from a failed breaker process is not trusted; breaker said: boom');
+  r = invoke([], `printf '%s\\n' '{"reason":"a\\r\\nb"}'; exit 4`);
+  assert.match(lastJson(r).reason, /breaker said: a  ?b$/);
+  assert.doesNotMatch(lastJson(r).reason, /[\r\n]/);
+});
