@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-01T03:13:41.816291+00:00",
-  "totalJobs": 113,
+  "lastUpdated": "2026-12-02T03:12:58.695968+00:00",
+  "totalJobs": 115,
   "sources": [
     "Anthropic",
     "HackerNews",
@@ -8,6 +8,88 @@
     "WeWorkRemotely"
   ],
   "jobs": [
+    {
+      "id": "hn-50722404",
+      "company": "Location: Huntington Beach, CA, USA Remote: Yes Willing to relocate: No Technolo",
+      "position": "Software Engineer",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Fractional CTO and contract work: web apps that do real work (booking, ordering, portals, quoting), modernizing older systems, and shipping faster with AI coding tools without losing quality. Twelve working examples you can click through: https://aiwebcenter.com/work/examples/",
+      "applyUrl": "https://news.ycombinator.com/item?id=50722404",
+      "source": "HackerNews",
+      "sourceUrl": "https://news.ycombinator.com/item?id=50722404",
+      "postedAt": "2026-12-01T23:12:41+00:00",
+      "tags": [
+        "React",
+        "TypeScript",
+        "PostgreSQL",
+        "Claude Code"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "hn-50720429",
+      "company": "Applied. Claude Code is my main build tool: I built a job",
+      "position": "Software Engineer",
+      "location": "On-site",
+      "remote": false,
+      "salary": "",
+      "description": "Applied. Claude Code is my main build tool: I built a job-application pipeline as a custom harness on the Claude Code CLI, with deterministic eval gates on every output (138 tests), plus a Claude Code skill that builds my case files. Closest to your insurer example: an eval layer for agents that...",
+      "applyUrl": "https://news.ycombinator.com/item?id=50720429",
+      "source": "HackerNews",
+      "sourceUrl": "https://news.ycombinator.com/item?id=50720429",
+      "postedAt": "2026-12-01T20:15:19+00:00",
+      "tags": [
+        "Claude Code"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-staff-product-engineer-client-marketing-us-remote-luxury-presence-1138379",
+      "company": "Luxury Presence",
+      "position": "Staff Product Engineer, Client Marketing - US (Remote)",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Luxury Presence is building the AI growth platform for real estate. Backed by Bessemer Venture Partners and other top investors, we're a Series C company that has hit $100M in annual recurring revenue. More than 100,000 real estate professionals, including over 30% of the WSJ Real Trends top 100...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-staff-product-engineer-client-marketing-us-remote-luxury-presence-1138379",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-staff-product-engineer-client-marketing-us-remote-luxury-presence-1138379",
+      "postedAt": "2026-12-01T01:40:34+00:00",
+      "tags": [
+        "React",
+        "TypeScript",
+        "Rust",
+        "Node.js",
+        "PostgreSQL",
+        "AWS",
+        "Claude Code",
+        "Cursor"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-software-engineer-in-test-veeva-systems-1138373",
+      "company": "Veeva Systems",
+      "position": "Software Engineer in Test",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Veeva Systems is a mission-driven organization and pioneer in industry cloud, helping life sciences companies bring therapies to patients faster. As one of the fastest-growing SaaS companies in history, we surpassed $3B in revenue in our last fiscal year with extensive growth potential ahead. At...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-software-engineer-in-test-veeva-systems-1138373",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-software-engineer-in-test-veeva-systems-1138373",
+      "postedAt": "2026-11-30T22:40:40+00:00",
+      "tags": [
+        "JavaScript",
+        "Python",
+        "Rust",
+        "AWS",
+        "Copilot"
+      ],
+      "companyIcon": ""
+    },
     {
       "id": "rok-remote-principal-ai-architect-oleole-travoom-1138353",
       "company": "Travoom",
@@ -197,24 +279,6 @@
       "companyIcon": ""
     },
     {
-      "id": "rok-remote-account-executive-chicago-saviynt-1138164",
-      "company": "Saviynt",
-      "position": "Account Executive - Chicago",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Saviynt's AI-powered identity platform manages and governs human and non-human access to all of an organization's applications, data, and business processes. Customers trust Saviynt to safeguard their digital assets, drive operational efficiency, and reduce compliance costs. Built for the AI age,...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-account-executive-chicago-saviynt-1138164",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-account-executive-chicago-saviynt-1138164",
-      "postedAt": "2026-11-26T04:40:10+00:00",
-      "tags": [
-        "Rust",
-        "Go"
-      ],
-      "companyIcon": ""
-    },
-    {
       "id": "anth-5486780008",
       "company": "Anthropic",
       "position": "Applied AI Architect, Beneficial Deployment",
@@ -342,6 +406,26 @@
         "Anthropic"
       ],
       "companyIcon": "https://www.anthropic.com/favicon.ico"
+    },
+    {
+      "id": "wwr-sezzle-senior-data-engineer-credit-reporting",
+      "company": "Sezzle",
+      "position": "Senior Data Engineer, Credit Reporting",
+      "location": "Remote",
+      "remote": true,
+      "salary": "$4,500 - $6,000",
+      "description": "Headquarters: Turkey URL: https://sezzle.com The salary range for this role is $4,500 - $6,000 per month (Gross in USD) About Sezzle: With a mission to financially empower the next generation, Sezzle is revolutionizing the shopping experience beyond payments, blending cutting-edge tech with...",
+      "applyUrl": "https://weworkremotely.com/remote-jobs/sezzle-senior-data-engineer-credit-reporting",
+      "source": "WeWorkRemotely",
+      "sourceUrl": "https://weworkremotely.com/remote-jobs/sezzle-senior-data-engineer-credit-reporting",
+      "postedAt": "2026-11-11T17:01:11+00:00",
+      "tags": [
+        "Python",
+        "Rust",
+        "PostgreSQL",
+        "AWS"
+      ],
+      "companyIcon": ""
     },
     {
       "id": "anth-5473198008",
@@ -756,45 +840,6 @@
       "tags": [
         "Rust",
         "Go",
-        "AWS",
-        "Claude Code",
-        "Anthropic"
-      ],
-      "companyIcon": "https://www.anthropic.com/favicon.ico"
-    },
-    {
-      "id": "wwr-zoominfo-technologies-llc-principal-product-management-growth",
-      "company": "ZoomInfo Technologies LLC",
-      "position": "Principal Product Management, Growth",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Headquarters: Remote ZoomInfo is where careers accelerate. We move fast, think boldly, and empower you to do the best work of your life. You’ll be surrounded by teammates who care deeply, challenge each other, and celebrate wins. With tools that amplify your impact and a culture that backs your...",
-      "applyUrl": "https://weworkremotely.com/remote-jobs/zoominfo-technologies-llc-principal-product-management-growth",
-      "source": "WeWorkRemotely",
-      "sourceUrl": "https://weworkremotely.com/remote-jobs/zoominfo-technologies-llc-principal-product-management-growth",
-      "postedAt": "2026-11-01T07:30:53+00:00",
-      "tags": [
-        "Rust",
-        "Cursor"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "anth-5464493008",
-      "company": "Anthropic",
-      "position": "Tech Lead Manager, Claude Code Data Scientist",
-      "location": "New York City, NY; San Francisco, CA | New York City, NY; Seattle, WA",
-      "remote": false,
-      "salary": "",
-      "description": "As part of our growing Data Science and Analytics team, you will play an instrumental role in our company's mission of building safe and beneficial artificial intelligence by driving data-informed decision making across our organization. You bring experience from high-bar teams and are eager to...",
-      "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5464493008",
-      "source": "Anthropic",
-      "sourceUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5464493008",
-      "postedAt": "2026-10-27T17:37:35-04:00",
-      "tags": [
-        "Python",
-        "Rust",
         "AWS",
         "Claude Code",
         "Anthropic"
@@ -1412,8 +1457,8 @@
       "id": "anth-5369102008",
       "company": "Anthropic",
       "position": "Engineering Manager, Labs",
-      "location": "San Francisco, CA | New York City, NY",
-      "remote": false,
+      "location": "Remote-Friendly (Travel-Required) | San Francisco, CA | Seattle, WA | New York C",
+      "remote": true,
       "salary": "",
       "description": "At Anthropic, we're building AI systems that are safe, beneficial, and transformative. Our mission is to develop AI that benefits humanity, and we believe the most powerful capabilities emerge when we thoughtfully bridge the gap between research breakthroughs and real-world applications. Anthropic...",
       "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5369102008",
