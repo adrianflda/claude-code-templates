@@ -1,4 +1,5 @@
 import { test, before, after } from "node:test";
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -256,4 +257,36 @@ test("live: the isolated launch does not see a CLAUDE.md marker that a plain lau
   assert.equal(reply.status, 0, reply.stderr);
   assert.doesNotMatch(reply.text, new RegExp(marker));
   assert.match(reply.text, /UNKNOWN/);
+});
+
+// --- breaker-timeouts (BT-B7, BT-E6) ---
+test("breaker-claude (BT-B7): an invalid breaker.probeTimeoutMs is BREAKER_INDETERMINATE, exit 2, before the author session starts", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "qk-bto-"));
+  try {
+    const marker = join(tmp, "launched");
+    const fake = join(tmp, "fake-claude");
+    writeFileSync(fake, `#!/bin/sh\ntouch ${marker}\nexit 1\n`);
+    chmodSync(fake, 0o755);
+    for (const cfg of [{ breaker: { probeTimeoutMs: 0 } }, { breaker: { probeTimeoutMs: "120000" } }, { breaker: { probeTimeoutMs: null } }, { breaker: null }]) {
+      const cfgPath = join(tmp, "tools.json");
+      writeFileSync(cfgPath, JSON.stringify(cfg));
+      const r = spawnSync("node", [ADAPTER, "--claude-bin", fake, "--config", cfgPath], { input: JSON.stringify(blind()), encoding: "utf8" });
+      assert.equal(r.status, 2, JSON.stringify(cfg));
+      const out = JSON.parse(r.stdout.trim());
+      assert.equal(out.verdict, "BREAKER_INDETERMINATE");
+      assert.match(out.reason, /breaker\.probeTimeoutMs/);
+    }
+    assert.ok(!existsSync(marker), "the author session was launched");
+    // BT-E6 through breaker-invoke
+    writeFileSync(join(tmp, "tools.json"), JSON.stringify({ breaker: { probeTimeoutMs: 0 } }));
+    const contract = join(PLUGIN, "scripts", "fixtures", "m2", "contracts", "example.md");
+    const inv = spawnSync("node", [INVOKER, "--contract", contract, "--probe", "true", "--url", "http://x",
+      "--breaker", `node ${ADAPTER} --claude-bin ${fake} --config ${join(tmp, "tools.json")}`], { encoding: "utf8" });
+    const o = JSON.parse(inv.stdout.trim());
+    assert.equal(inv.status, 2);
+    assert.match(o.reason, /^breaker exited 2 — /);
+    assert.match(o.reason, /breaker\.probeTimeoutMs/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

@@ -6,7 +6,7 @@ declared residual: a seven-agent engine, deterministic quality tools, a blind
 live-oracle verifier, and epistemic-discipline gates. Scales from a one-line
 issue to a large feature.
 
-> Status: **v0.15.0.** The deterministic **quality gate** (`/gate`) is built and was
+> Status: **v0.16.0.** The deterministic **quality gate** (`/gate`) is built and was
 > reworked after an independent red-team panel broke v1 (see [`validation-panel.v2.md`][panel]).
 > It now anchors verification to committed history and an inverted trusted tree. The agents, the
 > `/forge` orchestrator and the two hooks are in place; the epistemic hook ships in **log-mode** by
@@ -197,6 +197,12 @@ most leverage and the least prior mechanism: a **plan that produces a machine-ch
   a shell command from the human-approved contract and runs with the gate's privileges.
   `scripts/breaker-gate.mjs` = the composed gate + the enforced breaker: on the critical surface a green
   referee is not enough — the breaker must **PASS**.
+  **Breaker time limits** (an invalid value fails closed: `BREAKER_INDETERMINATE`, exit 2, nothing starts):
+  the whole-run limit is `--timeout-ms <n>` on `breaker-invoke.mjs` (and on `breaker-gate.mjs`, which
+  passes it through), default 600000 ms; the limit on each contract-probe run is `breaker.probeTimeoutMs`
+  in the `--config` file of `breaker-claude.mjs`, default 60000 ms. Both are integers from 1 to
+  9007199254740991. Sizing rule: the whole-run limit should cover the author session (up to 300000 ms)
+  plus, for each vector, its action plus one probe run.
 - **Cost** — `scripts/run-ledger.mjs` records tokens/$/wall-clock/human-interventions per dogfood run,
   so M2's prove-or-kill economics are measurable.
 
@@ -317,7 +323,7 @@ Automatic, always on (no invocation needed):
   `.quality-kernel/` is gitignored; otherwise the skip reason is returned to the
   model as context. Recording only; hard-blocking is future work.
 
-## Gate status — teeth vs. prose (v0.15.0)
+## Gate status — teeth vs. prose (v0.16.0)
 
 Not every gate is a forcing function yet. This is the honest status per gate, so
 installing the plugin does not imply the full guarantee.

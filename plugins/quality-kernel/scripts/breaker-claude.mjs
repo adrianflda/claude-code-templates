@@ -21,6 +21,10 @@
 // under these flags.
 //
 // Usage: breaker-claude.mjs [--model opus] [--claude-bin claude] [--config tools.json]  < blind-input.json
+// Config key `breaker.probeTimeoutMs` (default 60000): the limit on EACH contract-probe run, an
+// integer from 1 to 9007199254740991 ms. An invalid value is BREAKER_INDETERMINATE (exit 2) before
+// the author session starts. Size breaker-invoke's --timeout-ms (default 600000) to cover the author
+// session (up to 300000 ms) plus, per vector, its action plus one probe run.
 // Prints one JSON line: { verdict, executed, vectors, reason? }.
 // Exit: 0 = a verdict was computed (any value) · 2 = could not run (bad input, claude failed).
 
@@ -29,7 +33,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runVectors } from "./vector-breaker.mjs";
+import { probeTimeoutError, runVectors } from "./vector-breaker.mjs";
 import { isMain } from "./is-main.mjs";
 
 // Same text the epistemic-guard hook prepends to every Agent spawn; hooks do not run under
@@ -51,8 +55,8 @@ const PROVIDER_PREFIXES = {
 };
 const isOn = (value) => value !== undefined && !["", "0", "false"].includes(String(value).toLowerCase());
 const AUTHOR_PROMPT = fileURLToPath(new URL("../breaker/vector-author.md", import.meta.url));
-// The author gets 5 minutes; executing the vectors uses the rest of breaker-invoke's 600 s. If the
-// whole run overruns, breaker-invoke kills it and reports could-not-run (fail-closed).
+// The author gets 5 minutes; executing the vectors uses the rest of breaker-invoke's whole-run limit
+// (--timeout-ms). If the whole run overruns, breaker-invoke kills it and reports timed-out (fail-closed).
 const CLAUDE_TIMEOUT_MS = 300_000;
 
 export function buildClaudeArgs({ model, systemPrompt }) {
@@ -162,6 +166,8 @@ async function main() {
       fail(`cannot read --config ${args.config}: ${err.message}`);
     }
   }
+  const badTimeout = probeTimeoutError(config);
+  if (badTimeout) fail(badTimeout);
   const authorPrompt = readFileSync(AUTHOR_PROMPT, "utf8").trim();
   const prompt = `Blind input (JSON keys: qaProcedure, invariants, probeCmd, systemUrl):\n${JSON.stringify(input)}`;
   const reply = runIsolated({ prompt, systemPrompt: `${PREAMBLE}\n\n${authorPrompt}`, model: args.model, claudeBin: args.claudeBin });

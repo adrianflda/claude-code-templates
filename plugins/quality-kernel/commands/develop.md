@@ -115,7 +115,8 @@ re-runs the gate once per repo at the latest green SHA):
   human review (exit 3) — surface it. Across several repos of an org folder, gate the feature as a
   whole: `node "${CLAUDE_PLUGIN_ROOT}/scripts/qk-org-gate.mjs" --org <org> --branch <branch>`. On the
   critical surface, run the blind breaker (`scripts/breaker-gate.mjs` with
-  `--breaker "node <plugin>/scripts/breaker-claude.mjs"`, the isolated launcher) before calling it done.
+  `--breaker "node <plugin>/scripts/breaker-claude.mjs"`, the isolated launcher) before calling it done. For slow contract probes add `--timeout-ms <n>` to the
+  `breaker-gate.mjs` call (whole-run limit, default 600000) and set `breaker.probeTimeoutMs` in tools.json.
 - Run the acceptance suite (the Contract) via the referee's `acceptance`.
 - **Prove it runs**: build the app and start it locally; exercise the must-have flows from the
   Contract's QA procedure (a smoke run), and confirm they work. Record cost with

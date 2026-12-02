@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-01
+
+### Added
+
+- `breaker-invoke.mjs --timeout-ms <n>` (default 600000) sets the whole-run limit on the breaker
+  command, and `breaker-gate.mjs --timeout-ms <n>` passes it through. A breaker ended by the limit
+  is reported as `INSTRUMENT-BROKEN` with `breaker timed out after <n> ms; raise with --timeout-ms`.
+- Config key `breaker.probeTimeoutMs` (default 60000), read by `breaker-claude.mjs --config`, sets the
+  limit on each contract-probe run. A probe ended by it is reported as
+  `probe timed out after <N> ms (config breaker.probeTimeoutMs)`.
+- A non-zero breaker exit now appends the breaker's own reason: `breaker exited N — ...; breaker said: <reason>`.
+
+### Changed
+
+- An invalid `--timeout-ms` or `breaker.probeTimeoutMs` fails closed (`BREAKER_INDETERMINATE`, exit 2)
+  before the breaker command or the author session starts; it is never clamped or defaulted.
+
 ## [0.15.0] - 2026-11-27
 
 ### Changed
