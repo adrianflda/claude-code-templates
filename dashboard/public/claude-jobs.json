@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-02T03:12:58.695968+00:00",
+  "lastUpdated": "2026-12-03T03:13:01.639649+00:00",
   "totalJobs": 115,
   "sources": [
     "Anthropic",
@@ -9,39 +9,77 @@
   ],
   "jobs": [
     {
-      "id": "hn-50722404",
-      "company": "Location: Huntington Beach, CA, USA Remote: Yes Willing to relocate: No Technolo",
-      "position": "Software Engineer",
-      "location": "Remote",
-      "remote": true,
+      "id": "anth-5498624008",
+      "company": "Anthropic",
+      "position": "AI Outcomes Manager, Life Sciences",
+      "location": "Austin, TX; Boston, MA; Chicago, IL; San Francisco, CA | Seattle, WA | New York ",
+      "remote": false,
       "salary": "",
-      "description": "Fractional CTO and contract work: web apps that do real work (booking, ordering, portals, quoting), modernizing older systems, and shipping faster with AI coding tools without losing quality. Twelve working examples you can click through: https://aiwebcenter.com/work/examples/",
-      "applyUrl": "https://news.ycombinator.com/item?id=50722404",
-      "source": "HackerNews",
-      "sourceUrl": "https://news.ycombinator.com/item?id=50722404",
-      "postedAt": "2026-12-01T23:12:41+00:00",
+      "description": "Join Anthropic's Customer Success team as an AI Outcomes Manager in a high-impact role driving AI adoption across our Healthcare and Life Sciences segment. As an AI Outcomes Manager for HCLS, you'll be the strategic partner and a trusted advisor to our most complex customers with a portfolio...",
+      "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5498624008",
+      "source": "Anthropic",
+      "sourceUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5498624008",
+      "postedAt": "2026-12-02T21:46:04-05:00",
       "tags": [
-        "React",
+        "Rust",
+        "AWS",
+        "Claude Code",
+        "Anthropic"
+      ],
+      "companyIcon": "https://www.anthropic.com/favicon.ico"
+    },
+    {
+      "id": "hn-50734973",
+      "company": "Scorecard",
+      "position": "Software Engineer",
+      "location": "San Francisco",
+      "remote": false,
+      "salary": "$175K–$250K",
+      "description": "Scorecard builds simulation environments and reward models that AI labs and enterprises use to train and evaluate their agents. It's the same discipline that made self-driving cars work, applied to LLM agents. We're a small team with 7-figure revenue and enterprise customers, backed by Kindred...",
+      "applyUrl": "https://news.ycombinator.com/item?id=50734973",
+      "source": "HackerNews",
+      "sourceUrl": "https://news.ycombinator.com/item?id=50734973",
+      "postedAt": "2026-12-02T19:55:31+00:00",
+      "tags": [
         "TypeScript",
-        "PostgreSQL",
+        "Rust",
+        "Node.js",
         "Claude Code"
       ],
       "companyIcon": ""
     },
     {
-      "id": "hn-50720429",
-      "company": "Applied. Claude Code is my main build tool: I built a job",
-      "position": "Software Engineer",
-      "location": "On-site",
-      "remote": false,
+      "id": "rok-remote-engagement-manager-medicaid-analytics-arcadia-1138420",
+      "company": "Arcadia",
+      "position": "Engagement Manager, Medicaid Analytics",
+      "location": "Remote",
+      "remote": true,
       "salary": "",
-      "description": "Applied. Claude Code is my main build tool: I built a job-application pipeline as a custom harness on the Claude Code CLI, with deterministic eval gates on every output (138 tests), plus a Claude Code skill that builds my case files. Closest to your insurer example: an eval layer for agents that...",
-      "applyUrl": "https://news.ycombinator.com/item?id=50720429",
-      "source": "HackerNews",
-      "sourceUrl": "https://news.ycombinator.com/item?id=50720429",
-      "postedAt": "2026-12-01T20:15:19+00:00",
+      "description": "Arcadia is the most trusted healthcare platform powering outcomes. We transform complex healthcare data into trusted intelligence, helping providers, payers, and life sciences organizations act with clarity, make confident decisions, and achieve measurable clinical, operational, and financial...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-engagement-manager-medicaid-analytics-arcadia-1138420",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-engagement-manager-medicaid-analytics-arcadia-1138420",
+      "postedAt": "2026-12-01T21:40:29+00:00",
       "tags": [
-        "Claude Code"
+        "Rust"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-staff-data-scientist-core-revenue-retention-highlevel-1138381",
+      "company": "HighLevel",
+      "position": "Staff Data Scientist - Core Revenue Retention",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "About HighLevel: HighLevel is an AI-powered business operating system that gives agencies, entrepreneurs and SMBs the infrastructure to build, automate and scale. Today, HighLevel supports SMBs across 150+ countries, fueling community-driven growth rooted in real customer outcomes. To date,...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-staff-data-scientist-core-revenue-retention-highlevel-1138381",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-staff-data-scientist-core-revenue-retention-highlevel-1138381",
+      "postedAt": "2026-12-01T08:20:40+00:00",
+      "tags": [
+        "Python",
+        "Rust"
       ],
       "companyIcon": ""
     },
@@ -247,38 +285,6 @@
       "companyIcon": ""
     },
     {
-      "id": "rok-remote-customer-success-manager-outmarket-ai-1138189",
-      "company": "Outmarket AI",
-      "position": "Customer Success Manager",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "About Outmarket Outmarket is an AI-powered platform purpose-built for commercial insurance agencies. We help brokers, MGAs, and carriers extract insights, automate workflows, and move faster by turning unstructured data into action. Our customer base is growing quickly, and we're looking for a...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-customer-success-manager-outmarket-ai-1138189",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-customer-success-manager-outmarket-ai-1138189",
-      "postedAt": "2026-11-26T13:00:26+00:00",
-      "tags": [
-        "Rust"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-senior-accountant-ethena-1138175",
-      "company": "Ethena",
-      "position": "Senior Accountant",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Who we are We’re Ethena, an AI platform that’s revolutionizing the Compliance space. Our team of agents helps Compliance and People leaders run proactive Compliance programs that drive real behavior change. From Policies and Disclosures to Training, Hotline, and Analytics, our agents work together...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-accountant-ethena-1138175",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-accountant-ethena-1138175",
-      "postedAt": "2026-11-26T08:20:13+00:00",
-      "tags": [],
-      "companyIcon": ""
-    },
-    {
       "id": "anth-5486780008",
       "company": "Anthropic",
       "position": "Applied AI Architect, Beneficial Deployment",
@@ -306,7 +312,7 @@
       "location": "Bangalore, India",
       "remote": false,
       "salary": "",
-      "description": "We're looking for an Applied AI Architect to join Beneficial Deployments, focused on helping nonprofits and research institutes in APAC get real value from Claude. You'll be the technical lead for a portfolio of partners, working alongside our Account Executives from first conversation through...",
+      "description": "About Anthropic Anthropic’s mission is to create reliable, interpretable, and steerable AI systems. We want AI to be safe and beneficial for our users and for society as a whole. Our team is a quickly growing group of committed researchers, engineers, policy experts, and business leaders working...",
       "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5486776008",
       "source": "Anthropic",
       "sourceUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5486776008",
@@ -406,6 +412,26 @@
         "Anthropic"
       ],
       "companyIcon": "https://www.anthropic.com/favicon.ico"
+    },
+    {
+      "id": "wwr-sezzle-data-engineer-ii-credit-reporting",
+      "company": "Sezzle",
+      "position": "Data Engineer II, Credit Reporting",
+      "location": "Remote",
+      "remote": true,
+      "salary": "$2,800 - $4,500",
+      "description": "Headquarters: Turkey URL: https://sezzle.com The salary range for this role is $2,800 - $4,500 per month (Gross in USD) About Sezzle: With a mission to financially empower the next generation, Sezzle is revolutionizing the shopping experience beyond payments, blending cutting-edge tech with...",
+      "applyUrl": "https://weworkremotely.com/remote-jobs/sezzle-data-engineer-ii-credit-reporting",
+      "source": "WeWorkRemotely",
+      "sourceUrl": "https://weworkremotely.com/remote-jobs/sezzle-data-engineer-ii-credit-reporting",
+      "postedAt": "2026-11-11T17:01:13+00:00",
+      "tags": [
+        "Python",
+        "Rust",
+        "PostgreSQL",
+        "AWS"
+      ],
+      "companyIcon": ""
     },
     {
       "id": "wwr-sezzle-senior-data-engineer-credit-reporting",
@@ -803,33 +829,10 @@
       "companyIcon": ""
     },
     {
-      "id": "wwr-welcomehome-software-senior-software-engineer",
-      "company": "WelcomeHome Software",
-      "position": "Senior Software Engineer",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Headquarters: Atlanta, Georgia URL: https://www.welcomehomesoftware.com/homecarecrm?utm_term=home%20care%20software&utm_campaign=Lead+Gen+-+Home+Care+-+Branded+%26+General&utm_source=adwords&utm_medium=ppc&hsa_acc=3279896849&hsa_cam=22158696391&hsa_grp=179100793812&hsa_ad=730236934988&hsa_s About...",
-      "applyUrl": "https://weworkremotely.com/remote-jobs/welcomehome-software-senior-software-engineer",
-      "source": "WeWorkRemotely",
-      "sourceUrl": "https://weworkremotely.com/remote-jobs/welcomehome-software-senior-software-engineer",
-      "postedAt": "2026-11-02T15:51:54+00:00",
-      "tags": [
-        "React",
-        "PostgreSQL",
-        "AWS",
-        "Claude Code",
-        "Ruby",
-        "Rails",
-        "Redis"
-      ],
-      "companyIcon": ""
-    },
-    {
       "id": "anth-5465639008",
       "company": "Anthropic",
       "position": "AI Outcomes Manager, Strategic Tech (Spanish-speaking)",
-      "location": "San Francisco, CA | Seattle, WA | New York City, NY | Washington, DC",
+      "location": "Austin, TX; Chicago, IL; San Francisco, CA | Seattle, WA | New York City, NY | W",
       "remote": false,
       "salary": "",
       "description": "Join Anthropic's Customer Success team in a high-visibility & high-impact role driving AI adoption across a small number of strategic accounts in our Enterprise Tech segment. As our dedicated Outcomes AI Manager for Strategic Tech Customers you’ll be their partner and trusted advisor helping them...",
@@ -1915,8 +1918,8 @@
       "id": "anth-5391062008",
       "company": "Anthropic",
       "position": "AI Outcomes Manager, Financial Services",
-      "location": "Austin, TX | Remote-Friendly, United States; Chicago, IL; San Francisco, CA | Se",
-      "remote": true,
+      "location": "Austin, TX; Chicago, IL; San Francisco, CA | Seattle, WA | New York City, NY | W",
+      "remote": false,
       "salary": "",
       "description": "Join Anthropic's Customer Success team as an AI Outcome Manager in a high-impact role driving AI adoption across our Financial Services segment. As an AI Outcome Manager for FSI, you'll be the strategic partner and a trusted advisor to our most complex customers with a portfolio spanning Banking,...",
       "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5391062008",
@@ -2194,7 +2197,7 @@
       "id": "anth-5068570008",
       "company": "Anthropic",
       "position": "AI Outcomes Manager, Industries",
-      "location": "New York City, NY",
+      "location": "Austin, TX; Chicago, IL; New York City, NY; San Francisco, CA",
       "remote": false,
       "salary": "",
       "description": "Join Anthropic's Customer Success team in a high-impact role driving AI adoption across our Industry segment. As an AI Outcomes Manager for Industries, you'll be the strategic partner and a trusted advisor to our most complex customers with a portfolio spanning Entertainment, Insurance,...",
@@ -2303,7 +2306,7 @@
       "id": "anth-5082455008",
       "company": "Anthropic",
       "position": "AI Outcomes Manager, Strategic Tech",
-      "location": "New York City, NY; San Francisco, CA; Seattle, WA",
+      "location": "Austin, TX; Chicago, IL; New York City, NY; San Francisco, CA; Seattle, WA",
       "remote": false,
       "salary": "",
       "description": "Join Anthropic's Customer Success team in a high-visibility & high-impact role driving AI adoption across a small number of strategic accounts in our Enterprise Tech segment. As our dedicated Outcomes AI Manager for Strategic Tech Customers you’ll be their partner and trusted advisor helping them...",
