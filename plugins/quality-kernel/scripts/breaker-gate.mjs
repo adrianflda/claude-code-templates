@@ -9,7 +9,8 @@
 //   qk-gate 1/2          -> passthrough (real fail / indeterminate)
 //
 // Usage: breaker-gate.mjs --repo <dir> --base <ref> [--head <ref>]
-//        [--breaker "<cmd>" --contract <id>.md --probe "<cmd>" --url <systemUrl>]
+//        [--breaker "<cmd>" --contract <id>.md --probe "<cmd>" --url <systemUrl> [--timeout-ms <n>]]
+//        --timeout-ms <n>: whole-run limit on the breaker command, passed to breaker-invoke (default 600000)
 
 import { spawnSync } from 'node:child_process';
 import { dirname, join, basename, relative, resolve, isAbsolute } from 'node:path';
@@ -80,6 +81,10 @@ function opt(name) { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] :
 const repo = opt('--repo'), base = opt('--base'), head = opt('--head');
 const breaker = opt('--breaker'), contract = opt('--contract'), probe = opt('--probe'), url = opt('--url');
 const acceptanceArg = opt('--acceptance');
+// Passed to breaker-invoke unchanged (it validates); a flag with no value is passed as a bare flag
+// so breaker-invoke rejects it instead of silently using the default.
+const timeoutIdx = argv.indexOf('--timeout-ms');
+const timeoutArgs = timeoutIdx < 0 ? [] : argv.slice(timeoutIdx, timeoutIdx + 2);
 const emit = (v, code) => { process.stdout.write(JSON.stringify(v) + '\n'); process.exit(code); };
 if (!repo || !base) emit({ gate: 'error', error: 'need --repo <dir> --base <ref> [--head <ref>]' }, 2);
 
@@ -141,7 +146,7 @@ if (!lintOk) {
   }, 3);
 }
 
-const b = spawnSync('node', [join(here, 'breaker-invoke.mjs'), '--contract', contract, ...(probe ? ['--probe', probe] : []), ...(url ? ['--url', url] : []), '--breaker', breaker], { encoding: 'utf8' });
+const b = spawnSync('node', [join(here, 'breaker-invoke.mjs'), '--contract', contract, ...(probe ? ['--probe', probe] : []), ...(url ? ['--url', url] : []), '--breaker', breaker, ...timeoutArgs], { encoding: 'utf8' });
 let bj = null; try { bj = JSON.parse((b.stdout || '').trim().split('\n').filter(Boolean).pop()); } catch { /* null */ }
 const contractLint = { ok: true, anchor, declared: lint.declared, checked: lint.checked };
 syncNotExecutedRecord(repo, bj, contract);

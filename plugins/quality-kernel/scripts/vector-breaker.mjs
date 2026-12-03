@@ -26,6 +26,22 @@ const UI_KEYS = new Set(["expected", "assert", "steps"]);
 const PROBE_TIMEOUT_MS = 60_000;
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// The probe limit comes from config `breaker.probeTimeoutMs`. An absent config / `breaker` /
+// key means the default; a present but invalid value is an error (never clamped, never defaulted).
+// A top-level config that is not an object has no `breaker` key (0.15.0 behavior).
+const isLimit = (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 1;
+export function probeTimeoutError(config) {
+  if (!isObject(config) || !("breaker" in config)) return null;
+  if (!isObject(config.breaker)) return "config breaker must be a JSON object (breaker.probeTimeoutMs is read from it)";
+  if (!("probeTimeoutMs" in config.breaker) || isLimit(config.breaker.probeTimeoutMs)) return null;
+  return "config breaker.probeTimeoutMs must be an integer from 1 to 9007199254740991 (milliseconds)";
+}
+const probeTimeoutOf = (config) => {
+  const limit = config?.breaker?.probeTimeoutMs;
+  return isObject(config) && isObject(config.breaker) && isLimit(limit) ? limit : PROBE_TIMEOUT_MS;
+};
+
 const stringArgs = (args) => args === undefined || (Array.isArray(args) && args.every((a) => typeof a === "string"));
 
 function validateUi(ui, systemUrl) {
@@ -121,6 +137,7 @@ export function validateVectors(vectors, blind) {
 export function runContractProbe(probeCmd, { cwd = process.cwd(), timeoutMs = PROBE_TIMEOUT_MS } = {}) {
   const r = spawnSync(probeCmd, { shell: true, cwd, encoding: "utf8", timeout: timeoutMs });
   const probe_output = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim().slice(0, 500);
+  if (r.error?.code === "ETIMEDOUT") return { result: "INSTRUMENT-BROKEN", reason: `probe timed out after ${timeoutMs} ms (config breaker.probeTimeoutMs)`, probe_output };
   if (r.error) return { result: "INSTRUMENT-BROKEN", reason: `probe could not run: ${r.error.code || r.error.message}`, probe_output };
   if (r.signal) return { result: "INSTRUMENT-BROKEN", reason: `probe killed by ${r.signal}`, probe_output };
   if (r.status === 126 || r.status === 127) return { result: "INSTRUMENT-BROKEN", reason: `probe not runnable (exit ${r.status})`, probe_output };
@@ -132,11 +149,14 @@ async function runOne(v, { blind, config, cwd, uiRunner, httpRunner }) {
     ? await httpRunner({ systemUrl: blind.systemUrl, spec: v.http, invariant: v.invariant, localPattern: config?.browserEngine?.testUrlPattern })
     : uiRunner({ url: blind.systemUrl, spec: v.ui, config, cwd, invariant: v.invariant });
   if (action.result !== "HOLDS" || !blind.probeCmd) return { invariant: v.invariant, ...action };
-  const probe = runContractProbe(blind.probeCmd, { cwd });
+  const probe = runContractProbe(blind.probeCmd, { cwd, timeoutMs: probeTimeoutOf(config) });
   return { invariant: v.invariant, ...action, ...probe, actual: action.actual };
 }
 
 export async function runVectors({ vectors, blind, config = null, cwd = process.cwd(), uiRunner = runProbe, httpRunner = runHttpVector }) {
+  // An invalid probe limit is never defaulted: fail closed before anything runs (BT-B7).
+  const limitError = probeTimeoutError(config);
+  if (limitError) return { verdict: "INSTRUMENT-BROKEN", reason: limitError, executed: 0, vectors: [], dropped: [] };
   // EARS-V2: a batch-level problem rejects the whole run; no vector executes.
   const batchError = validateBatch(vectors, blind);
   if (batchError) return { verdict: "INSTRUMENT-BROKEN", reason: batchError, executed: 0, vectors: [], dropped: [] };

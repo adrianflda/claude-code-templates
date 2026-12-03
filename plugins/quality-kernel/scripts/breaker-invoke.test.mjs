@@ -207,3 +207,96 @@ test('EARS-H6 (INV-6) — an empty invariants table fails closed, exit 2, breake
     assert.ok(!existsSync(flag), 'the breaker command ran even though the input was empty');
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
+
+// --- breaker-timeouts (BT-A*, BT-E4/E5) ---
+const invoke = (extra, breakerCmd) => spawnSync('node', [cli, '--contract', exampleMd, '--probe', 'true', '--url', 'http://x', ...extra, '--breaker', breakerCmd], { encoding: 'utf8' });
+const lastJson = (r) => JSON.parse(r.stdout.trim().split('\n').filter(Boolean).pop());
+
+test('CLI (BT-A3/A4) — a breaker still running at --timeout-ms is reported as timed out, even after printing BREAKER_PASS', () => {
+  const t0 = Date.now();
+  const r = invoke(['--timeout-ms', '400'], `echo '{"verdict":"BREAKER_PASS"}'; exec sleep 30`);
+  assert.ok(Date.now() - t0 < 5000);
+  assert.strictEqual(r.status, 2);
+  assert.strictEqual(r.stdout.trim().split('\n').length, 1);
+  assert.deepStrictEqual(lastJson(r), { verdict: 'INSTRUMENT-BROKEN', reason: 'breaker timed out after 400 ms; raise with --timeout-ms' });
+});
+
+test('CLI (BT-A2) — a breaker that finishes inside --timeout-ms keeps the normal exit mapping', () => {
+  const { tmp, cmd } = stub('BREAKER_PASS');
+  try { assert.strictEqual(invoke(['--timeout-ms', '20000'], cmd).status, 0); } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('CLI (BT-A8) — a limit above 2147483647 does not end the breaker early', () => {
+  const { tmp, cmd } = stub('BREAKER_PASS');
+  try { assert.strictEqual(invoke(['--timeout-ms', '9007199254740991'], cmd).status, 0); } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('CLI (BT-A6) — a missing or invalid --timeout-ms is BREAKER_INDETERMINATE, exit 2, and the breaker never starts', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'qk-brk-'));
+  const marker = join(tmp, 'started');
+  try {
+    for (const v of ['', '0', '-1', '1.5', '1e3', '+5', '010', '0x10', ' 5', '5ms', 'abc', '9007199254740992', '--breaker']) {
+      const r = spawnSync('node', [cli, '--contract', exampleMd, '--probe', 'true', '--url', 'http://x', '--breaker', `touch ${marker}`, '--timeout-ms', v], { encoding: 'utf8' });
+      assert.strictEqual(r.status, 2, JSON.stringify(v));
+      const out = lastJson(r);
+      assert.strictEqual(out.verdict, 'BREAKER_INDETERMINATE', JSON.stringify(v));
+      assert.match(out.reason, /--timeout-ms/);
+    }
+    const last = spawnSync('node', [cli, '--contract', exampleMd, '--probe', 'true', '--url', 'http://x', '--breaker', `touch ${marker}`, '--timeout-ms'], { encoding: 'utf8' });
+    assert.strictEqual(last.status, 2);
+    assert.match(lastJson(last).reason, /--timeout-ms/);
+    // precedence over another usage error (missing --breaker)
+    const prec = spawnSync('node', [cli, '--contract', exampleMd, '--timeout-ms', '0'], { encoding: 'utf8' });
+    assert.match(lastJson(prec).reason, /--timeout-ms/);
+    assert.ok(!existsSync(marker), 'the breaker command was started');
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('CLI (BT-A7) — a breaker that kills itself keeps `could not run`, never `timed out`', () => {
+  const out = lastJson(invoke(['--timeout-ms', '20000'], 'kill -TERM $$'));
+  assert.match(out.reason, /^breaker could not run:/);
+  assert.doesNotMatch(out.reason, /timed out/);
+});
+
+test('CLI (BT-E4/E5) — a failed breaker`s own reason is appended after the exit text and nothing else is taken from it', () => {
+  const prefix = 'breaker exited 2 — a verdict from a failed breaker process is not trusted';
+  let r = invoke([], `echo '{"verdict":"BREAKER_PASS","extra":1}'; echo '{"verdict":"BREAKER_INDETERMINATE","reason":"bad probeTimeoutMs"}'; exit 2`);
+  assert.deepStrictEqual(lastJson(r), { verdict: 'INSTRUMENT-BROKEN', reason: `${prefix}; breaker said: bad probeTimeoutMs` });
+  r = invoke([], `echo '{"verdict":"BREAKER_PASS"}'; exit 2`);
+  assert.deepStrictEqual(lastJson(r), { verdict: 'INSTRUMENT-BROKEN', reason: prefix });
+  assert.strictEqual(r.status, 2);
+  r = invoke([], `echo first >&2; printf 'last\\nline' >&2; exit 3`);
+  assert.strictEqual(lastJson(r).reason, 'breaker exited 3 — a verdict from a failed breaker process is not trusted; breaker said: line');
+  r = invoke([], `exit 3`);
+  assert.strictEqual(lastJson(r).reason, 'breaker exited 3 — a verdict from a failed breaker process is not trusted');
+  r = invoke([], `echo '{"reason":"${'x'.repeat(600)}"}'; exit 4`);
+  assert.strictEqual(lastJson(r).reason.slice(prefix.length - 1).split('breaker said: ')[1].length, 500);
+  r = invoke([], `printf '%s\\n' '{"reason":"a\\nb"}'; exit 4`);
+  assert.match(lastJson(r).reason, /breaker said: a b$/);
+});
+
+// --- breaker-timeouts review: the limit actually handed to spawnSync (recorded via the contract's spawn-recorder) ---
+const recorder = join(here, '..', 'docs', 'specs', 'breaker-timeouts', 'fixtures', 'spawn-recorder.mjs');
+function recordedBreakerTimeout(extra) {
+  const dir = mkdtempSync(join(tmpdir(), 'qk-rec-'));
+  const log = join(dir, 'spawn.log');
+  try {
+    spawnSync('node', ['--import', recorder, cli, '--contract', exampleMd, '--probe', 'true', '--url', 'http://x', ...extra, '--breaker', 'echo qk-recorded'],
+      { encoding: 'utf8', env: { ...process.env, QK_SPAWN_LOG: log } });
+    const calls = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    return calls.find((c) => c.fn === 'spawnSync' && c.cmd === 'echo qk-recorded').timeout;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+test('CLI (BT-A1) — without --timeout-ms the breaker command gets a limit of exactly 600000 ms', () => {
+  assert.strictEqual(recordedBreakerTimeout([]), 600000);
+});
+test('CLI (BT-A2) — --timeout-ms N hands exactly N ms to the breaker command', () => {
+  assert.strictEqual(recordedBreakerTimeout(['--timeout-ms', '12345']), 12345);
+});
+test('CLI (BT-E4) — a stderr fallback reason is used when stdout has no reason, and a CRLF in a reason becomes spaces', () => {
+  let r = invoke([], `echo '{"verdict":"BREAKER_PASS"}'; echo boom >&2; exit 3`);
+  assert.strictEqual(lastJson(r).reason, 'breaker exited 3 — a verdict from a failed breaker process is not trusted; breaker said: boom');
+  r = invoke([], `printf '%s\\n' '{"reason":"a\\r\\nb"}'; exit 4`);
+  assert.match(lastJson(r).reason, /breaker said: a  ?b$/);
+  assert.doesNotMatch(lastJson(r).reason, /[\r\n]/);
+});

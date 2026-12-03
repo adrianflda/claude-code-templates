@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 
 import { runContractProbe, runVectors, validateBatch, validateVector, validateVectors } from "./vector-breaker.mjs";
+import { probeTimeoutError } from "./vector-breaker.mjs";
 
 let server;
 let base;
@@ -279,4 +280,83 @@ test("runVectors: each executed vector carries its steps in order; old fields ar
   assert.deepEqual(violated.actual, { status: 200, body: JSON.stringify({ count: 1 }) });
   assert.match(violated.reason, /\/count/);
   assert.deepEqual(Object.keys(out).sort(), ["dropped", "executed", "vectors", "verdict"]);
+});
+
+// --- breaker-timeouts (BT-B4, BT-B6, BT-B7, BT-B2) ---
+test("runContractProbe (BT-B4): a probe ended by its limit says it timed out and names the setting", () => {
+  const r = runContractProbe("sleep 5", { timeoutMs: 200 });
+  assert.equal(r.result, "INSTRUMENT-BROKEN");
+  assert.equal(r.reason, "probe timed out after 200 ms (config breaker.probeTimeoutMs)");
+});
+
+test("runContractProbe (BT-B6): a probe that kills itself keeps `probe killed by SIGTERM`", () => {
+  const r = runContractProbe("kill -TERM $$", { timeoutMs: 5000 });
+  assert.equal(r.reason, "probe killed by SIGTERM");
+});
+
+test("runVectors (BT-B2/B4/B5): config breaker.probeTimeoutMs is the probe limit; a timed-out probe makes the run INSTRUMENT-BROKEN", async () => {
+  const httpRunner = async () => ({ result: "HOLDS", expected: "e", actual: "a" });
+  const blind = { systemUrl: "http://127.0.0.1:1", probeCmd: "sleep 5", qaProcedure: "", invariants: [{ id: "INV-1", expected: "x" }] };
+  const vector = { invariant: "INV-1", http: { requests: [{ method: "GET", path: "/" }], expect: { json: [{ pointer: "/a", equals: 1 }] } } };
+  const t0 = Date.now();
+  const out = await runVectors({ vectors: [vector], blind, config: { breaker: { probeTimeoutMs: 300 } }, httpRunner });
+  assert.ok(Date.now() - t0 < 4000, "the configured 300 ms limit applies, not the 60 s default");
+  assert.equal(out.verdict, "INSTRUMENT-BROKEN");
+  assert.equal(out.vectors[0].result, "INSTRUMENT-BROKEN");
+  assert.equal(out.vectors[0].reason, "probe timed out after 300 ms (config breaker.probeTimeoutMs)");
+});
+
+test("probeTimeoutError (BT-B1/B7): absent or non-object configs are fine; bad breaker / probeTimeoutMs values name breaker.probeTimeoutMs", () => {
+  for (const ok of [null, [], 5, {}, { breaker: {} }, { breaker: { probeTimeoutMs: 1 } }, { breaker: { probeTimeoutMs: 9007199254740991 } }, { breaker: { probeTimeoutMs: 1e3 } }]) {
+    assert.equal(probeTimeoutError(ok), null, JSON.stringify(ok));
+  }
+  for (const bad of [{ breaker: null }, { breaker: [] }, { breaker: 5 }, { breaker: { probeTimeoutMs: null } }, { breaker: { probeTimeoutMs: 0 } },
+    { breaker: { probeTimeoutMs: -1 } }, { breaker: { probeTimeoutMs: 1.5 } }, { breaker: { probeTimeoutMs: "120000" } }, { breaker: { probeTimeoutMs: true } },
+    { breaker: { probeTimeoutMs: 1e100 } }, { breaker: { probeTimeoutMs: 9007199254740992 } }]) {
+    assert.match(probeTimeoutError(bad), /breaker\.probeTimeoutMs/, JSON.stringify(bad));
+  }
+});
+
+test("runVectors (BT-B7): an invalid breaker.probeTimeoutMs fails closed before any vector or probe runs", async () => {
+  let calls = 0;
+  const httpRunner = async () => { calls++; return { result: "HOLDS" }; };
+  const uiRunner = () => { calls++; return { result: "HOLDS" }; };
+  const blind = { systemUrl: "http://127.0.0.1:1", probeCmd: "true", qaProcedure: "", invariants: [{ id: "INV-1", expected: "x" }] };
+  const vector = { invariant: "INV-1", http: { requests: [{ method: "GET", path: "/" }], expect: { json: [{ pointer: "/a", equals: 1 }] } } };
+  const out = await runVectors({ vectors: [vector], blind, config: { breaker: { probeTimeoutMs: 0 } }, httpRunner, uiRunner });
+  assert.equal(out.verdict, "INSTRUMENT-BROKEN");
+  assert.equal(out.reason, probeTimeoutError({ breaker: { probeTimeoutMs: 0 } }));
+  assert.match(out.reason, /breaker\.probeTimeoutMs/);
+  assert.equal(out.executed, 0);
+  assert.deepEqual(out.vectors, []);
+  assert.equal(calls, 0);
+});
+
+// --- breaker-timeouts review: the probe limit actually handed to spawnSync (contract's spawn-recorder) ---
+async function recordedProbeTimeout(config) {
+  const { spawnSync } = await import("node:child_process");
+  const { mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join, dirname } = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const here = dirname(fileURLToPath(import.meta.url));
+  const recorder = join(here, "..", "docs", "specs", "breaker-timeouts", "fixtures", "spawn-recorder.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "qk-rec-"));
+  const log = join(dir, "spawn.log");
+  const script = `import { runVectors } from ${JSON.stringify(join(here, "vector-breaker.mjs"))};
+const blind = { systemUrl: "http://127.0.0.1:1", probeCmd: "true # qk-recorded", qaProcedure: "", invariants: [{ id: "INV-1", expected: "x" }] };
+const vector = { invariant: "INV-1", http: { requests: [{ method: "GET", path: "/" }], expect: { json: [{ pointer: "/a", equals: 1 }] } } };
+await runVectors({ vectors: [vector], blind, config: ${JSON.stringify(config)}, httpRunner: async () => ({ result: "HOLDS" }) });`;
+  try {
+    spawnSync("node", ["--import", recorder, "--input-type=module", "-e", script], { encoding: "utf8", env: { ...process.env, QK_SPAWN_LOG: log } });
+    const calls = readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    return calls.find((c) => c.fn === "spawnSync" && c.cmd === "true # qk-recorded").timeout;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+test("runVectors (BT-B1): with no config the contract probe gets a limit of exactly 60000 ms", async () => {
+  assert.equal(await recordedProbeTimeout(null), 60000);
+  assert.equal(await recordedProbeTimeout({ breaker: {} }), 60000);
+});
+test("runVectors (BT-B2): breaker.probeTimeoutMs N hands exactly N ms to the probe", async () => {
+  assert.equal(await recordedProbeTimeout({ breaker: { probeTimeoutMs: 4321 } }), 4321);
 });

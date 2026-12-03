@@ -299,3 +299,33 @@ test('breaker-gate (EARS-M1, concurrency) — two concurrent runs never collide;
     assert.strictEqual(rec.verdict, 'INSTRUMENT-BROKEN');
   } finally { [tmp, broken.tmp].forEach((d) => rmSync(d, { recursive: true, force: true })); }
 });
+
+// --- breaker-timeouts (BT-E1..E3) ---
+test('breaker-gate (BT-E1/E2) — --timeout-ms reaches breaker-invoke; a breaker past it -> exit 2, breaker-indeterminate, timed-out reason, record written', () => {
+  const { tmp, base, head } = criticalRepo();
+  try {
+    const t0 = Date.now();
+    const r = run(tmp, base, head, ['--breaker', 'exec sleep 30', '--contract', contract, '--probe', 'true', '--url', 'http://x', '--timeout-ms', '400']);
+    assert.ok(Date.now() - t0 < 20000);
+    assert.strictEqual(r.status, 2);
+    const out = json(r);
+    assert.strictEqual(out.gate, 'breaker-indeterminate');
+    assert.deepStrictEqual(out.breaker, { verdict: 'INSTRUMENT-BROKEN', reason: 'breaker timed out after 400 ms; raise with --timeout-ms' });
+    assert.ok(existsSync(notExecutedPath(tmp)));
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('breaker-gate (BT-E3) — a missing or invalid --timeout-ms never falls back to the default and never starts the breaker', () => {
+  const { tmp, base, head } = criticalRepo(); const marker = join(tmp, 'started');
+  try {
+    for (const extra of [['--timeout-ms', '0'], ['--timeout-ms', 'abc'], ['--timeout-ms']]) {
+      const r = run(tmp, base, head, ['--breaker', `touch ${marker}`, '--contract', contract, '--probe', 'true', '--url', 'http://x', ...extra]);
+      assert.strictEqual(r.status, 2, extra.join(' '));
+      const out = json(r);
+      assert.strictEqual(out.gate, 'breaker-indeterminate');
+      assert.strictEqual(out.breaker.verdict, 'BREAKER_INDETERMINATE');
+      assert.match(out.breaker.reason, /--timeout-ms/);
+    }
+    assert.ok(!existsSync(marker));
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
