@@ -6,7 +6,7 @@ declared residual: a seven-agent engine, deterministic quality tools, a blind
 live-oracle verifier, and epistemic-discipline gates. Scales from a one-line
 issue to a large feature.
 
-> Status: **v0.16.0.** The deterministic **quality gate** (`/gate`) is built and was
+> Status: **v0.16.1.** The deterministic **quality gate** (`/gate`) is built and was
 > reworked after an independent red-team panel broke v1 (see [`validation-panel.v2.md`][panel]).
 > It now anchors verification to committed history and an inverted trusted tree. The agents, the
 > `/forge` orchestrator and the two hooks are in place; the epistemic hook ships in **log-mode** by
@@ -193,6 +193,14 @@ most leverage and the least prior mechanism: a **plan that produces a machine-ch
   (those that completed). **Residual:** redaction goes by field name. A secret in a body that is
   not JSON, in a URL path, or under a name that does not look secret is logged as it is, so treat
   the breaker's output as sensitive when the target handles real credentials.
+  A request that ends with no HTTP answer is sent once more, after 500 ms, only when a second send
+  cannot change what the vector observes: for any method when the request never left as a whole
+  request (`EPIPE`, a connect timeout, `EAI_AGAIN`, or a socket closed before the TLS connection was
+  established), and for `GET` / `HEAD` also when the connection was lost later (`ECONNRESET`,
+  `UND_ERR_SOCKET`). The step of a repeated request carries `retried: "<first failure>"`. A second
+  miss is `INSTRUMENT-BROKEN` with both reasons. Never sent again: an HTTP answer of any status, a
+  timeout, a refused connection, and a `POST` / `PUT` / `PATCH` / `DELETE` whose connection was lost
+  after it left (the system may have applied it).
   The blind input with any key beyond the four above is refused. **Residual:** the contract probe is
   a shell command from the human-approved contract and runs with the gate's privileges.
   `scripts/breaker-gate.mjs` = the composed gate + the enforced breaker: on the critical surface a green
@@ -323,7 +331,7 @@ Automatic, always on (no invocation needed):
   `.quality-kernel/` is gitignored; otherwise the skip reason is returned to the
   model as context. Recording only; hard-blocking is future work.
 
-## Gate status — teeth vs. prose (v0.16.0)
+## Gate status — teeth vs. prose (v0.16.1)
 
 Not every gate is a forcing function yet. This is the honest status per gate, so
 installing the plugin does not imply the full guarantee.
