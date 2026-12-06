@@ -306,7 +306,7 @@ class SessionLogs:
             for path in sorted(glob.glob(os.path.join(config, "projects", "**", "*.jsonl"), recursive=True)):
                 try:
                     with open(path, encoding="utf-8", errors="replace") as f:
-                        lines = f.read().splitlines()
+                        lines = f.read().split("\n")  # not splitlines(): it also splits on U+2028, VT, FF, FS ...
                 except OSError:
                     self.unreadable.append(path)
                     continue
