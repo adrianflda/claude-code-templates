@@ -26,6 +26,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import bedrock  # noqa: E402
+import bedrock_doctor  # noqa: E402
 import claude_config as cc  # noqa: E402
 
 HOME = os.path.expanduser("~")
@@ -86,28 +88,40 @@ def quick_lines(value):
 
 class Report:
     def __init__(self):
-        self.rows = []
+        self.rows = []  # (status, check, detail, fix)
+        self.extra = {}  # row index -> (risk, saving): the Bedrock recommendation lines
 
-    def add(self, status, check, detail, fix=""):
+    def add(self, status, check, detail, fix="", risk=None, saving=None):
+        """``risk`` and ``saving`` are the Bedrock recommendation lines printed after ``fix:``."""
+        if risk is not None or saving is not None:
+            self.extra[len(self.rows)] = (risk, saving)
         self.rows.append((status, check, detail, fix))
 
     def dump(self):
         width = max(len(r[1]) for r in self.rows) if self.rows else 10
-        for status, check, detail, fix in self.rows:
+        for i, (status, check, detail, fix) in enumerate(self.rows):
+            risk, saving = self.extra.get(i, (None, None))
             line = f"{status:4} {check:{width}}  {detail}"
             if fix and status != "PASS":
                 line += f"\n     fix: {fix}"
+            if risk is not None:
+                line += f"\n     risk: {risk}"
+            if saving is not None:
+                line += f"\n     saving: {saving}"
             print(line)
         warns = sum(1 for r in self.rows if r[0] == "WARN")
         print(f"\n{warns} warning(s), {len(self.rows)} check(s)")
         return warns
 
 
-def run(cwd, rep):
+def run(cwd, rep, days=7):
     config = cc.config_dir()
     settings = cc.read_json(os.path.join(config, "settings.json"), {}) or {}
-    env = settings.get("env") or {}
+    if not isinstance(settings, dict):  # an unreadable file is reported by bedrock-settings, never a crash
+        settings = {}
+    env = settings.get("env") if isinstance(settings.get("env"), dict) else {}
     osenv = os.environ
+    session = bedrock.Session(config)
 
     # 1. effort
     eff = osenv.get("CLAUDE_CODE_EFFORT_LEVEL") or settings.get("effortLevel") or "medium"
@@ -125,7 +139,9 @@ def run(cwd, rep):
         win_n = int(str(win).lower().replace("k", "000")) if win else None
     except ValueError:
         win_n = None
-    if win_n is None:
+    if session.is_bedrock:
+        pass  # bedrock-autocompact (added at the end) replaces this row
+    elif win_n is None:
         rep.add("WARN", "autocompact", "window unset: 1M-context models compact only near 1M",
                 'add "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000" to settings.env (or /autocompact 200k)')
     elif win_n > 300000:
@@ -286,13 +302,20 @@ def run(cwd, rep):
         else:
             rep.add("PASS", "env-drift", f"session environment matches settings.env ({len(env)} keys)")
 
+    # 14. Amazon Bedrock rows, only while a Bedrock session is detected for this config dir
+    if session.is_bedrock:
+        bedrock_doctor.add_rows(rep, session, days)
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cwd", default=os.getcwd())
+    ap.add_argument("--config-dir", help="the Claude Code config dir to lint (default: $CLAUDE_CONFIG_DIR, else ~/.claude)")
+    ap.add_argument("--days", type=cc.positive_int, default=7, help="window for the Bedrock estimates (default 7)")
     args = ap.parse_args(argv)
+    cc.select_config_dir(ap, args.config_dir)
     rep = Report()
-    run(args.cwd, rep)
+    run(args.cwd, rep, args.days)
     return 1 if rep.dump() else 0
 
 

@@ -22,6 +22,24 @@ def config_dir():
     return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
 
 
+def select_config_dir(parser, path):
+    """``--config-dir PATH``: make ``config_dir()`` return it for this process. A path that is not an
+    existing directory ends the run through ``parser.error`` (exit 2) before anything is touched."""
+    if path is None:
+        return
+    if not os.path.isdir(path):
+        parser.error(f"--config-dir {path}: no such directory")
+    os.environ["CLAUDE_CONFIG_DIR"] = path
+
+
+def positive_int(text):
+    """argparse type for ``--days``: an integer of at least 1."""
+    value = int(text)
+    if value < 1:
+        raise ValueError(text)
+    return value
+
+
 def read_json(path, default=None, strict=False):
     """Parse a JSON file. A missing or unreadable file gives ``default``; so does
     an invalid one, unless ``strict`` is set: then it raises ``ValueError`` so a
