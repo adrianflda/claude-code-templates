@@ -2,6 +2,7 @@
 name: prompt-caching
 description: "Caching strategies for LLM prompts including Anthropic prompt caching, response caching, and CAG (Cache Augmented Generation) Use when: prompt caching, cache prompt, response cache, cag, cache augmented."
 source: vibeship-spawner-skills (Apache 2.0)
+disable-model-invocation: true
 ---
 
 # Prompt Caching

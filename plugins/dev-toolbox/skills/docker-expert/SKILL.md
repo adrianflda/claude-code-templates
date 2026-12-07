@@ -1,6 +1,7 @@
 ---
 name: docker-expert
 description: Dockerfile and Compose decisions (multi-stage builds, build cache, build secrets, non-root images, health checks, image size, local development with Compose). Use when writing, reviewing or debugging a Dockerfile or a compose file. Not for Kubernetes, CI pipelines or cloud container services.
+disable-model-invocation: true
 ---
 
 # Docker
