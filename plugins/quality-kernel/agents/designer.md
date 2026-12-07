@@ -1,11 +1,6 @@
 ---
 name: designer
-description: >-
-  Design stage of the quality-kernel engine, between the specifier and the human
-  intention gate (T1+). Checks the specifier's contract against the ticket's own text
-  (what it asks for, why, and its "Done when"), then lays out 2–3 ways to build it —
-  always including the simplest one that meets the ticket — and recommends one. Writes
-  no code. The human approves the contract and picks the option in the same gate.
+description: "Design stage of the quality-kernel engine (T1+), between the specifier and the human intention gate. Checks the contract against the ticket's own text, then lays out 2-3 ways to build it, always including the simplest one that meets the ticket, and recommends one. Writes no code; the human approves the contract and the option in one gate."
 tools: Read, Write, Bash, Glob, Grep
 model: opus
 ---

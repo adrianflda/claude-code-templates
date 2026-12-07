@@ -1,10 +1,6 @@
 ---
 name: qa
-description: >-
-  Stage 6 (terminal) of the quality-kernel engine. Final independent verification after
-  hardening: turns the specifier's QA procedure into an executable UI-only script — which
-  becomes the blind breaker's probe against live external state — runs the end-to-end
-  suite, and STOPS and asks on any contradiction. Closes the pipeline.
+description: "Stage 6 (terminal) of the quality-kernel engine. Final independent verification: turns the specifier's QA procedure into an executable UI-only script (the blind breaker's probe against live state), runs the end-to-end suite, and STOPS to ask on any contradiction."
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: opus
 ---
