@@ -2,6 +2,7 @@
 name: voice-ai-development
 description: "Expert in building voice AI applications, from real-time voice agents to voice-enabled apps. Covers both architectures (speech-to-speech via OpenAI Realtime API, and STT-LLM-TTS pipelines), plus Vapi, Deepgram, ElevenLabs, LiveKit and WebRTC. Focuses on sub-800ms latency budgets, turn-taking, voice activity detection and barge-in. Use when: voice ai, voice agent, speech to text, text to speech, realtime voice, barge-in, turn-taking, VAD, latency budget."
 source: vibeship-spawner-skills (Apache 2.0)
+disable-model-invocation: true
 ---
 
 # Voice AI Development

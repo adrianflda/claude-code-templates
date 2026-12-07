@@ -1,6 +1,7 @@
 ---
 name: opentofu
 description: OpenTofu-specific features that Terraform guidance does not cover (state and plan encryption, `tofu test` with mocks and overrides, `.tofu` and `.tofutest.hcl` files). Use when the project runs `tofu` rather than `terraform`. For module structure, naming and general HCL practice use terraform-skill.
+disable-model-invocation: true
 ---
 
 # OpenTofu
