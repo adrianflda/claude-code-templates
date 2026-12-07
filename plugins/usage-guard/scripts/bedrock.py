@@ -35,15 +35,17 @@ class Settings:
         self.path = os.path.join(config, SETTINGS_NAME)
         self.data, self.error = {}, None
         try:
-            with open(self.path, encoding="utf-8") as f:
-                text = f.read()
+            with open(self.path, "rb") as f:
+                raw = f.read()
         except FileNotFoundError:
             return
         except OSError as e:
             self.error = f"unreadable: {e.strerror or e}"
             return
         try:
-            data = json.loads(text)
+            # Decoding here, not in open(): bytes that are not UTF-8 raise UnicodeDecodeError
+            # (a ValueError), so they become the same WARN row as any other invalid JSON.
+            data = json.loads(raw.decode("utf-8"))
         except ValueError:
             self.error = "not valid JSON"
             return

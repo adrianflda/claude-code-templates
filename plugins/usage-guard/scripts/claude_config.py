@@ -45,12 +45,13 @@ def read_json(path, default=None, strict=False):
     an invalid one, unless ``strict`` is set: then it raises ``ValueError`` so a
     broken settings file is never silently replaced by a write."""
     try:
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
+        with open(path, "rb") as f:
+            raw = f.read()
     except OSError:
         return default
     try:
-        return json.loads(text)
+        # Bytes that are not UTF-8 raise UnicodeDecodeError, a ValueError: same path as bad JSON.
+        return json.loads(raw.decode("utf-8"))
     except ValueError:
         if strict:
             raise
