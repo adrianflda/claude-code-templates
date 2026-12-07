@@ -94,6 +94,17 @@ class UnreadableSettingsTest(unittest.TestCase):
                 self.assertIn("process env", res.row("bedrock")[1])
 
     @covers("BR-DET-5")
+    def test_settings_that_are_not_utf8_are_a_warn_row_not_a_crash(self):
+        box = Box(self)
+        with open(box.settings_path, "wb") as f:
+            f.write(b'{"env": {"X": "\xff\xfe"}}')
+        res = box.doctor(CLAUDE_CODE_USE_BEDROCK="1")
+        status, wtext = res.row("bedrock-settings")
+        self.assertEqual(status, "WARN")
+        self.assertIn("not valid JSON", wtext)
+        self.assertIn("process env", res.row("bedrock")[1])
+
+    @covers("BR-DET-5")
     def test_a_file_unreadable_alone_does_not_make_bedrock(self):
         box = Box(self)
         write(box.settings_path, "{not json")
