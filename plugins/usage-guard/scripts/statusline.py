@@ -166,12 +166,13 @@ def record_spend(session_id, cost, now, path=None):
             if fcntl:
                 fcntl.flock(lock, fcntl.LOCK_EX)
             try:
-                with open(path, encoding="utf-8") as fh:
+                with open(path, "rb") as fh:
                     raw = fh.read()
             except FileNotFoundError:
-                raw = ""
+                raw = b""
             try:
-                ledger = json.loads(raw) if raw.strip() else {}
+                # UnicodeDecodeError is a ValueError: bad bytes reset the ledger too.
+                ledger = json.loads(raw.decode("utf-8")) if raw.strip() else {}
             except ValueError:
                 ledger = {}
             if not isinstance(ledger, dict):

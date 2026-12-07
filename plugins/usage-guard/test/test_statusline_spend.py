@@ -135,6 +135,14 @@ class Ledger(Base):
             with open(self.ledger) as fh:
                 self.assertIsInstance(json.load(fh), dict, shape)
 
+    def test_a_ledger_with_bytes_that_are_not_utf8_is_started_again(self):
+        with open(self.ledger, "wb") as fh:
+            fh.write(b'{"days": "\xff\xfe"}')
+        text = self.line(bedrock("a", 1.0))
+        self.assertIn("$1.00 today", text)
+        with open(self.ledger) as fh:
+            self.assertEqual(json.load(fh)["sessions"]["a"]["cost"], 1.0)
+
     def test_the_ledger_is_replaced_whole_and_no_temp_file_is_left(self):
         self.line(bedrock("a", 1.0))
         self.line(bedrock("a", 2.0))
