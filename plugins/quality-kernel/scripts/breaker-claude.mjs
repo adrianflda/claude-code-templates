@@ -45,8 +45,11 @@ export const PREAMBLE =
 const BLIND_KEYS = new Set(["qaProcedure", "invariants", "probeCmd", "systemUrl"]);
 // CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS is a behaviour switch, not a credential: an organization that
 // forbids experimental betas rejects every request of a session started without it (HTTP 400).
+// The proxy variables are routing, not context: inside a network sandbox that allows egress only
+// through its proxy, a session started without them cannot reach the API (ENOTFOUND).
+const PROXY_KEYS = ["HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "ALL_PROXY"].flatMap((k) => [k, k.toLowerCase()]);
 const ENV_KEYS = new Set(["PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "LC_ALL", "TERM", "CLAUDE_CONFIG_DIR",
-  "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS"]);
+  "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS", ...PROXY_KEYS]);
 const ENV_PREFIXES = ["ANTHROPIC_", "CLAUDE_CODE_USE_"];
 // Cloud credentials reach the author session only for the provider in use.
 const PROVIDER_PREFIXES = {
@@ -102,6 +105,15 @@ export function parseVectors(text) {
   return Array.isArray(value) ? { vectors: value } : { error: "the author's vectors must be a JSON array" };
 }
 
+function failureFromStdout(stdout) {
+  try {
+    const out = JSON.parse(String(stdout || ""));
+    return out.result ? `claude reported an error: ${String(out.result)}` : "";
+  } catch {
+    return String(stdout || "").trim();
+  }
+}
+
 // Runs one isolated `claude -p` turn. `seedWorkdir` lets the live leak test plant files in the
 // workdir before launch; production never passes it.
 export function runIsolated({ prompt, systemPrompt, model = "opus", claudeBin = "claude", seedWorkdir = null }) {
@@ -117,7 +129,10 @@ export function runIsolated({ prompt, systemPrompt, model = "opus", claudeBin = 
       maxBuffer: 16 * 1024 * 1024,
     });
     if (r.error || r.status !== 0) {
-      return { status: r.status ?? 2, text: "", stderr: r.error ? r.error.message : String(r.stderr || "").slice(0, 500) };
+      // claude -p --output-format json exits non-zero with the reason in the JSON on stdout and an
+      // empty stderr; fall back to that reason so the caller is not left with an empty error.
+      const reason = r.error ? r.error.message : String(r.stderr || "").trim() || failureFromStdout(r.stdout);
+      return { status: r.status ?? 2, text: "", stderr: reason.slice(0, 500) };
     }
     let out;
     try {
