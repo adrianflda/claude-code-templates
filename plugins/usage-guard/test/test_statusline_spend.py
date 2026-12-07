@@ -126,6 +126,23 @@ class Ledger(Base):
         with open(self.ledger) as fh:
             self.assertEqual(json.load(fh)["sessions"]["a"]["cost"], 1.0)
 
+    def test_a_ledger_that_is_json_but_not_an_object_is_started_again(self):
+        for shape in ("[]", "null", "3"):
+            with open(self.ledger, "w") as fh:
+                fh.write(shape)
+            text = self.line(bedrock("s-" + shape, 1.0))
+            self.assertIn("today", text, shape)
+            with open(self.ledger) as fh:
+                self.assertIsInstance(json.load(fh), dict, shape)
+
+    def test_the_ledger_is_replaced_whole_and_no_temp_file_is_left(self):
+        self.line(bedrock("a", 1.0))
+        self.line(bedrock("a", 2.0))
+        left = [n for n in os.listdir(os.path.dirname(self.ledger)) if n.endswith(".tmp")]
+        self.assertEqual(left, [])
+        with open(self.ledger) as fh:
+            self.assertEqual(json.load(fh)["days"], {time.strftime("%Y-%m-%d", time.localtime(NOON)): 2.0})
+
     def test_an_unwritable_ledger_still_prints_the_session(self):
         text = statusline.render(bedrock(cost=1.0), "minimal", False, NOON,
                                  ledger_path="/dev/null/nope/spend.json")

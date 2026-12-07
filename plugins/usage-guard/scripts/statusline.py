@@ -161,14 +161,20 @@ def record_spend(session_id, cost, now, path=None):
     month = day[:7]
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a+") as fh:
+        # The lock lives on its own file so the ledger can be replaced atomically.
+        with open(path + ".lock", "a") as lock:
             if fcntl:
-                fcntl.flock(fh, fcntl.LOCK_EX)
-            fh.seek(0)
-            raw = fh.read()
+                fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    raw = fh.read()
+            except FileNotFoundError:
+                raw = ""
             try:
                 ledger = json.loads(raw) if raw.strip() else {}
             except ValueError:
+                ledger = {}
+            if not isinstance(ledger, dict):
                 ledger = {}
             sessions = ledger.get("sessions") if isinstance(ledger.get("sessions"), dict) else {}
             days = ledger.get("days") if isinstance(ledger.get("days"), dict) else {}
@@ -183,10 +189,14 @@ def record_spend(session_id, cost, now, path=None):
                             if isinstance(v, dict) and (num(v.get("seen")) or 0) >= cutoff_s}
                 cutoff_d = time.strftime("%Y-%m-%d", time.localtime(now - KEEP_DAYS * 86400))
                 days = {k: v for k, v in days.items() if k >= cutoff_d}
-                fh.seek(0)
-                fh.truncate()
-                json.dump({"sessions": sessions, "days": days}, fh)
-                fh.flush()
+                # Write a temp file and rename it over the ledger: a crash mid-write
+                # leaves the old ledger intact instead of an empty or partial one.
+                tmp = "%s.%d.tmp" % (path, os.getpid())
+                with open(tmp, "w", encoding="utf-8") as out:
+                    json.dump({"sessions": sessions, "days": days}, out)
+                    out.flush()
+                    os.fsync(out.fileno())
+                os.replace(tmp, path)
             today = num(days.get(day)) or 0.0
             month_total = sum(num(v) or 0.0 for k, v in days.items() if k.startswith(month))
             return today, month_total
