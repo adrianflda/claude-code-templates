@@ -23,6 +23,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import bedrock  # noqa: E402
+import bedrock_apply  # noqa: E402
 import claude_config as cc  # noqa: E402
 
 STATUSLINE = os.path.join(HERE, "statusline.py")
@@ -105,15 +107,39 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--apply", action="store_true", help="write the changes (default: dry run)")
     ap.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
-    ap.add_argument("--autocompact", type=int, default=200000, help="CLAUDE_CODE_AUTO_COMPACT_WINDOW (100000-1000000)")
-    ap.add_argument("--subagent-model", default="sonnet")
+    ap.add_argument("--autocompact", type=int, default=None,
+                    help="CLAUDE_CODE_AUTO_COMPACT_WINDOW (100000-1000000; default 200000, 300000 on a Bedrock config dir)")
+    ap.add_argument("--subagent-model", default=None,
+                    help="baseline: subagent model (default sonnet); with --fix: the value to write")
     ap.add_argument("--keep-agent-pins", action="store_true",
                     help="agents pinned to Opus/Fable/Mythos keep their model: drop CLAUDE_CODE_SUBAGENT_MODEL_FORCE "
                          "and list the pinned names in USAGE_GUARD_ACCEPTED_PINS (the doctor stops warning about them)")
     ap.add_argument("--style", default="minimal", choices=STYLES + ("keep",), help="status line style, or keep")
     ap.add_argument("--claude-mem-model", default="haiku")
     ap.add_argument("--no-claude-mem", action="store_true", help="leave ~/.claude-mem/settings.json alone")
+    ap.add_argument("--config-dir", help="the Claude Code config dir to change (default: $CLAUDE_CONFIG_DIR, else ~/.claude)")
+    ap.add_argument("--fix", metavar="NAME[,NAME]",
+                    help="Bedrock fixes to plan or write instead of the baseline: "
+                         + ", ".join(bedrock_apply.FIXES) + " (needs a Bedrock config dir)")
+    ap.add_argument("--main-model", help="value for --fix main-model (Opus tier only)")
+    ap.add_argument("--haiku-model", help="value for --fix haiku-model (a Haiku id or alias)")
+    ap.add_argument("--autocompact-window",
+                    help="value for --fix autocompact (100000-1000000; default from the price file, else 300000)")
+    ap.add_argument("--revert", action="store_true", help="undo the newest Bedrock --fix --apply (restores only keys it wrote)")
     args = ap.parse_args(argv)
+    cc.select_config_dir(ap, args.config_dir)
+    if args.revert and (args.apply or args.fix is not None):
+        ap.error("--revert cannot be combined with --apply or --fix")
+    if args.fix is not None or args.revert:
+        return bedrock_apply.run(args)
+    for flag, value in (("--main-model", args.main_model), ("--haiku-model", args.haiku_model),
+                        ("--autocompact-window", args.autocompact_window)):
+        if value is not None:
+            ap.error(f"{flag} needs --fix")
+    args.subagent_model = args.subagent_model or "sonnet"
+    if args.autocompact is None:
+        in_bedrock = bedrock.Session(cc.config_dir()).is_bedrock
+        args.autocompact = bedrock.load_prices().autocompact_target() if in_bedrock else 200000
     if not 100000 <= args.autocompact <= 1000000:
         ap.error("--autocompact must be between 100000 and 1000000")
 

@@ -21,6 +21,12 @@ import os
 import re
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import bedrock  # noqa: E402
+import bedrock_report  # noqa: E402
+import claude_config as cc  # noqa: E402
+
 WEIGHTS = {"inp": 1.0, "cc": 1.25, "cr": 0.10, "out": 5.0}
 AGENT_RE = re.compile(r"-[0-9a-f]{16}\.jsonl$")
 NO_TYPE = "(type not recorded)"
@@ -35,9 +41,9 @@ def agent_type(transcript):
         return NO_TYPE
 
 
-def load(root, days):
+def load(root, days, seen=None):
     since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)
-    seen = {}
+    seen = {} if seen is None else seen
     for path in glob.glob(os.path.join(root, "**", "*.jsonl"), recursive=True):
         rel = os.path.relpath(path, root)
         parts = rel.split(os.sep)
@@ -137,16 +143,49 @@ def by_agent_type(rows):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--days", type=int, default=7)
+    ap.add_argument("--days", type=cc.positive_int, default=7)
     ap.add_argument("--top", type=int, default=12)
-    ap.add_argument("--root", default=os.path.join(os.environ.get("CLAUDE_CONFIG_DIR", os.path.expanduser("~/.claude")), "projects"))
+    ap.add_argument("--root", default=None, help="session log directory (default: <config dir>/projects)")
     ap.add_argument("--json", action="store_true", help="machine-readable summary instead of tables")
+    ap.add_argument("--config-dir", action="append", metavar="PATH",
+                    help="Claude Code config dir to read (repeatable; default: $CLAUDE_CONFIG_DIR, else ~/.claude)")
+    ap.add_argument("--bedrock", action="store_true", help="always print the Amazon Bedrock section")
+    ap.add_argument("--before", metavar="A..B", help="Bedrock section: first window, YYYY-MM-DD..YYYY-MM-DD (end exclusive)")
+    ap.add_argument("--after", metavar="C..D", help="Bedrock section: second window, compared with --before")
     args = ap.parse_args(argv)
+    for path in args.config_dir or []:
+        if not os.path.isdir(path):
+            ap.error(f"--config-dir {path}: no such directory")
+    windows = None
+    if args.before or args.after:
+        parsed = [bedrock_report.parse_window(w) if w else None for w in (args.before, args.after)]
+        if None in parsed:
+            ap.error("--before and --after must both be given, each as YYYY-MM-DD..YYYY-MM-DD with the end after the start")
+        windows = list(zip(("before", "after"), parsed))
+    configs = args.config_dir or [os.environ.get("CLAUDE_CONFIG_DIR", os.path.expanduser("~/.claude"))]
+    roots = [args.root] if args.root else [os.path.join(c, "projects") for c in configs]
 
-    rows = load(args.root, args.days)
+    def bedrock_section():
+        # an explicit --root is a log directory, not a config dir: it takes no part in Bedrock detection
+        sessions = [] if args.root and not args.config_dir else [bedrock.Session(c) for c in configs]
+        if args.json or not (args.bedrock or any(s.is_bedrock for s in sessions)):
+            return
+        logs = bedrock.SessionLogs(configs)
+        if windows:
+            picked = [(label, bedrock.window_calls(logs.calls, start, end, False)) for label, (start, end) in windows]
+        else:
+            end = bedrock.now()
+            picked = [("window", bedrock.window_calls(logs.calls, end - dt.timedelta(days=args.days), end, True))]
+        print("\n".join(bedrock_report.render(sessions, logs, bedrock.load_prices(), picked)))
+
+    seen = {}
+    for root in roots:
+        load(root, args.days, seen)
+    rows = list(seen.values())
     total = sum(cost(r) for r in rows)
     if not rows:
-        print(f"no assistant messages in the last {args.days} days under {args.root}")
+        print(f"no assistant messages in the last {args.days} days under {roots[0]}")
+        bedrock_section()
         return 0
 
     by_kind = group(rows, lambda r: r["kind"], None)
@@ -191,6 +230,7 @@ def main(argv=None):
     print(f"main:     p50={summary['main_ctx_p50']:,} p90={summary['main_ctx_p90']:,}; "
           f"{summary['main_calls_over_200k_pct']}% of calls over 200k = {summary['main_cost_over_200k_pct']}% of main cost")
     print(f"subagent: p50={summary['subagent_ctx_p50']:,} p90={summary['subagent_ctx_p90']:,}")
+    bedrock_section()
     return 0
 
 
