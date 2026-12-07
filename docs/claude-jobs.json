@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-06T03:10:07.603517+00:00",
-  "totalJobs": 111,
+  "lastUpdated": "2026-12-07T03:11:37.488255+00:00",
+  "totalJobs": 116,
   "sources": [
     "Anthropic",
     "HackerNews",
@@ -8,6 +8,144 @@
     "WeWorkRemotely"
   ],
   "jobs": [
+    {
+      "id": "rok-remote-director-strategy-operations-urrly-1138628",
+      "company": "Urrly",
+      "position": "Director, Strategy & Operations",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "The opportunity Help build the hiring infrastructure that growing companies rely on for their most important hires. You’ll start by working alongside the CEO and COO to learn how the business serves clients and makes money. From there, you’ll build the team and operating practices that allow the...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-director-strategy-operations-urrly-1138628",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-director-strategy-operations-urrly-1138628",
+      "postedAt": "2026-12-05T15:20:04+00:00",
+      "tags": [
+        "Python",
+        "Rust",
+        "Claude Code",
+        "Cursor"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-technical-project-manager-agile-delivery-urrly-1138624",
+      "company": "Urrly",
+      "position": "Technical Project Manager (Agile Delivery)",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Technical Project Manager (Agile Delivery) Work model: Remote Our client partners with health plans and provider groups to bring preventive care and follow-up to members at home, in clinics, and by video. Its clinical teams and technology help members get recommended screenings, identify health...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-technical-project-manager-agile-delivery-urrly-1138624",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-technical-project-manager-agile-delivery-urrly-1138624",
+      "postedAt": "2026-12-05T14:00:05+00:00",
+      "tags": [],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-forward-deployed-engineer-brisbane-assignar-1138623",
+      "company": "Assignar",
+      "position": "Forward Deployed Engineer (Brisbane)",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Forward Deployed Engineer Full time Location: Brisbane, Queensland. Hybrid / remote friendly Level: Senior / Mid-level This isn't a traditional engineering role. We're looking for someone who lives at the intersection of AI, customer obsession, and shipping: someone who believes the future of...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-forward-deployed-engineer-brisbane-assignar-1138623",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-forward-deployed-engineer-brisbane-assignar-1138623",
+      "postedAt": "2026-12-05T13:40:04+00:00",
+      "tags": [
+        "React",
+        "Next.js",
+        "TypeScript",
+        "PostgreSQL",
+        "Supabase",
+        "Claude Code",
+        "Cursor",
+        "Copilot",
+        "React Native"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-saas-onboarding-coordinator-north-america-machinio-1138622",
+      "company": "Machinio",
+      "position": "SaaS Onboarding Coordinator, North America",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "(This role is for candidates based in Central or Eastern Timezones, please only apply if you reside in one of these time zones). The Position The Onboarding Coordinator role at Machinio plays a key part in the growth of Machinio System , our fastest-growing product and all-in-one software solution...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-saas-onboarding-coordinator-north-america-machinio-1138622",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-saas-onboarding-coordinator-north-america-machinio-1138622",
+      "postedAt": "2026-12-05T13:20:04+00:00",
+      "tags": [
+        "Go"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-latam-jr-solutions-developer-ruvixx-1138621",
+      "company": "Ruvixx",
+      "position": "LATAM - Jr Solutions Developer",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Jr Solutions Developer - Remote (LATAM) Location: Remote (LATAM), with daily overlap with the team's working hours Type: Full-Time Contractor (starts with a 3-month trial period) Pay: $600 USD/month during the 3-month trial period; up to $1,000 USD/month after, based on performance Top...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-latam-jr-solutions-developer-ruvixx-1138621",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-latam-jr-solutions-developer-ruvixx-1138621",
+      "postedAt": "2026-12-05T13:00:04+00:00",
+      "tags": [
+        "JavaScript",
+        "Python",
+        "Cursor"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-senior-back-end-java-engineer-cx-domain-miratech-1138619",
+      "company": "Miratech",
+      "position": "Senior Back-End Java Engineer (CX domain)",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Company Description Miratech helps visionaries change the world. We are a global IT services and consulting company that brings together enterprise and start-up innovation. Today, we support digital transformation for some of the world's largest enterprises. By partnering with both large and small...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-back-end-java-engineer-cx-domain-miratech-1138619",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-back-end-java-engineer-cx-domain-miratech-1138619",
+      "postedAt": "2026-12-05T12:20:04+00:00",
+      "tags": [
+        "React",
+        "TypeScript",
+        "PostgreSQL",
+        "AWS",
+        "Kubernetes",
+        "Claude Code",
+        "Copilot",
+        "Java",
+        "Rails"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-senior-grc-customer-trust-engineer-lattice-1138595",
+      "company": "Lattice",
+      "position": "Senior GRC & Customer Trust Engineer",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Location Requirement: This role is open to candidates located in British Columbia or Ontario, Canada. At this time, we are only able to hire employees residing in these provinces. This is Security at Lattice As part of Lattice’s Security team, you’ll help evolve our Governance, Risk, Compliance...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-grc-customer-trust-engineer-lattice-1138595",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-grc-customer-trust-engineer-lattice-1138595",
+      "postedAt": "2026-12-05T04:20:05+00:00",
+      "tags": [
+        "Rust"
+      ],
+      "companyIcon": ""
+    },
     {
       "id": "anth-5502425008",
       "company": "Anthropic",
@@ -27,25 +165,6 @@
         "Anthropic"
       ],
       "companyIcon": "https://www.anthropic.com/favicon.ico"
-    },
-    {
-      "id": "hn-50766939",
-      "company": "Braid Technologies",
-      "position": "DevOps Engineer",
-      "location": "REMOTE (US only)",
-      "remote": true,
-      "salary": "$110k–$135k",
-      "description": "Braid makes banks \"developer friendly.\" Partner banks and fintechs use our platform to move money over ACH, wire, FedNow and card networks, so uptime, security and auditability matter every day. We're hiring a DevOps Engineer to own our AWS infrastructure as code (CloudFormation). You'd also own...",
-      "applyUrl": "https://news.ycombinator.com/item?id=50766939",
-      "source": "HackerNews",
-      "sourceUrl": "https://news.ycombinator.com/item?id=50766939",
-      "postedAt": "2026-12-04T21:12:45+00:00",
-      "tags": [
-        "Python",
-        "AWS",
-        "Claude Code"
-      ],
-      "companyIcon": ""
     },
     {
       "id": "rok-remote-membership-content-producer-healthy-gamer-1138580",
@@ -146,38 +265,6 @@
       "companyIcon": ""
     },
     {
-      "id": "rok-remote-ai-marketer-sermo-1138497",
-      "company": "Sermo",
-      "position": "AI Marketer",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "We are looking for a builder who reaches for AI first. Your job is to find where marketing loses time and money to manual, repetitive work and replace it with AI workflows, agents and automations. This is hands-on: you spot the opportunity, build the fix and measure the impact. You'll report to a...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-ai-marketer-sermo-1138497",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-ai-marketer-sermo-1138497",
-      "postedAt": "2026-12-03T06:18:51+00:00",
-      "tags": [
-        "Claude Code"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-sales-development-representative-middle-east-market-abnormal-1138491",
-      "company": "Abnormal",
-      "position": "Sales Development Representative, Middle East Market",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "About the Role We are hiring the “best of the best” sales professionals who are passionate about their craft and want to continue to excel within our elite sales organization. Our Business Development Representatives will be the “tip of the spear” in the sales process within an assigned territory...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-sales-development-representative-middle-east-market-abnormal-1138491",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-sales-development-representative-middle-east-market-abnormal-1138491",
-      "postedAt": "2026-12-03T04:20:20+00:00",
-      "tags": [],
-      "companyIcon": ""
-    },
-    {
       "id": "anth-5498624008",
       "company": "Anthropic",
       "position": "AI Outcomes Manager, Life Sciences",
@@ -261,6 +348,27 @@
         "Anthropic"
       ],
       "companyIcon": "https://www.anthropic.com/favicon.ico"
+    },
+    {
+      "id": "wwr-elvoro-ai-creative-engineer-social-media?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs",
+      "company": "Elvoro",
+      "position": "AI Creative Engineer (Social Media)",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Headquarters: Elvoro URL: https://elvoro.com/ Python AI Creative Engineer (Social Media) – Elvoro Ltd Engagement: Project-based contract with planned expansion to Full-time Location: Remote, Worldwide Compensation: To be agreed About & Mission Elvoro is a founder-led AI social media marketing and...",
+      "applyUrl": "https://weworkremotely.com/remote-jobs/elvoro-ai-creative-engineer-social-media?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs",
+      "source": "WeWorkRemotely",
+      "sourceUrl": "https://weworkremotely.com/remote-jobs/elvoro-ai-creative-engineer-social-media?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs",
+      "postedAt": "2026-11-18T00:12:31+00:00",
+      "tags": [
+        "React",
+        "JavaScript",
+        "Python",
+        "Claude Code",
+        "Cursor"
+      ],
+      "companyIcon": ""
     },
     {
       "id": "anth-5484035008",
