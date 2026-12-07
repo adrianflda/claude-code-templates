@@ -56,6 +56,17 @@ Styles: `minimal` (plain text, any font), `bar` (block progress bars), `powerlin
 line 2). `--preview` renders all four with sample data. `USAGE_GUARD_STATUSLINE_STYLE`
 sets the default.
 
+On a provider without plan limits (Amazon Bedrock, Vertex, an API key) the JSON
+has no `rate_limits`, so the 5-hour and 7-day fields are left out and the line
+shows what is spent instead: `Opus 5.5 · ctx 42% · $1.84 session · $6.10 today ·
+$38.20 month · dir · branch`. The session figure is Claude Code's estimate
+(`cost.total_cost_usd`), not the provider's bill. Today and month are added up by
+the script in `~/.claude/usage-guard-spend.json` (`USAGE_GUARD_SPEND_FILE`): only
+numbers (cost and last-seen time per session id, a total per day), only Claude
+Code on this machine, from the day it was installed. Set
+`USAGE_GUARD_MONTHLY_BUDGET` (USD) to show `month/$budget`, yellow from 75% and red
+from 100%.
+
 `pace` is `used / expected-if-linear` for the 7-day window: `1.0x` is on track,
 `1.6x` means the week runs out on Thursday. The fields come from the
 [status line JSON](https://code.claude.com/docs/en/statusline) (`rate_limits.seven_day`).
