@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-06
+
+### Changed
+
+- Shorter descriptions for the seven agents and the `requirements-coverage` skill (~800 to ~650
+  tokens est.). Descriptions are sent on every request and every subagent call; each one keeps its
+  stage, its handoff and its key constraints.
+
 ## [0.16.0] - 2026-12-01
 
 ### Added
