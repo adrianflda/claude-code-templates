@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-07T03:11:37.488255+00:00",
-  "totalJobs": 116,
+  "lastUpdated": "2026-12-08T03:09:26.660521+00:00",
+  "totalJobs": 118,
   "sources": [
     "Anthropic",
     "HackerNews",
@@ -8,6 +8,65 @@
     "WeWorkRemotely"
   ],
   "jobs": [
+    {
+      "id": "rok-remote-staff-integration-engineer-oura-1138685",
+      "company": "ÅURA",
+      "position": "Staff Integration Engineer",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Our mission at ÅURA is to empower every person to own their inner potential. Our award-winning products help our global community gain a deeper knowledge of their readiness, activity, and sleep quality by using their Oura Ring and its connected app. We've helped millions of people understand and...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-staff-integration-engineer-oura-1138685",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-staff-integration-engineer-oura-1138685",
+      "postedAt": "2026-12-07T01:00:12+00:00",
+      "tags": [
+        "Rust",
+        "AWS",
+        "Cursor",
+        "Copilot"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-senior-integration-engineer-oura-1138684",
+      "company": "ÅURA",
+      "position": "Senior Integration Engineer",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Our mission at ÅURA is to empower every person to own their inner potential. Our award-winning products help our global community gain a deeper knowledge of their readiness, activity, and sleep quality by using their Oura Ring and its connected app. We've helped millions of people understand and...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-integration-engineer-oura-1138684",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-integration-engineer-oura-1138684",
+      "postedAt": "2026-12-07T00:40:04+00:00",
+      "tags": [
+        "Rust",
+        "AWS",
+        "Cursor",
+        "Copilot"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-billing-specialist-meltzer-hellrung-llc-1138667",
+      "company": "Meltzer Hellrung LLC",
+      "position": "Billing Specialist",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "About Meltzer Hellrung We strive to be the “new generation immigration solutions” provider with an innovative spirit to disrupt and constantly improve the immigration process for companies, employees and their families. Founded in 2014, Meltzer Hellrung leverages technology, a service-oriented...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-billing-specialist-meltzer-hellrung-llc-1138667",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-billing-specialist-meltzer-hellrung-llc-1138667",
+      "postedAt": "2026-12-06T11:40:06+00:00",
+      "tags": [
+        "Rust",
+        "AWS",
+        "Copilot"
+      ],
+      "companyIcon": ""
+    },
     {
       "id": "rok-remote-director-strategy-operations-urrly-1138628",
       "company": "Urrly",
@@ -126,23 +185,6 @@
         "Copilot",
         "Java",
         "Rails"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-senior-grc-customer-trust-engineer-lattice-1138595",
-      "company": "Lattice",
-      "position": "Senior GRC & Customer Trust Engineer",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Location Requirement: This role is open to candidates located in British Columbia or Ontario, Canada. At this time, we are only able to hire employees residing in these provinces. This is Security at Lattice As part of Lattice’s Security team, you’ll help evolve our Governance, Risk, Compliance...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-grc-customer-trust-engineer-lattice-1138595",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-grc-customer-trust-engineer-lattice-1138595",
-      "postedAt": "2026-12-05T04:20:05+00:00",
-      "tags": [
-        "Rust"
       ],
       "companyIcon": ""
     },
@@ -645,8 +687,8 @@
       "id": "anth-5455618008",
       "company": "Anthropic",
       "position": "Applied AI Architect, Public Sector (State & Local Government)",
-      "location": "New York City, NY; San Francisco, CA; Washington, DC",
-      "remote": false,
+      "location": "Boston, MA; New York City, NY; Remote-Friendly (Travel Required), United States;",
+      "remote": true,
       "salary": "",
       "description": "As an Applied AI team member at Anthropic, you will be a Pre-Sales architect focused on becoming a trusted technical advisor helping state and local government agencies understand the value of Claude and paint the vision on how they can successfully integrate and deploy Claude into their technology...",
       "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5455618008",
@@ -876,7 +918,7 @@
       "id": "anth-5455627008",
       "company": "Anthropic",
       "position": "Applied AI Architect, Public Sector (Federal Civilan)",
-      "location": "Washington, DC",
+      "location": "New York City, NY; San Francisco, CA; Washington, DC",
       "remote": false,
       "salary": "",
       "description": "As an Applied AI team member at Anthropic, you will be a Pre-Sales architect focused on becoming a trusted technical advisor helping federal civilian government agencies understand the value of Claude and paint the vision on how they can successfully integrate and deploy Claude into their...",
@@ -897,8 +939,8 @@
       "id": "anth-5460211008",
       "company": "Anthropic",
       "position": "Applied AI Architect, Public Sector (GovTech)",
-      "location": "Washington, DC",
-      "remote": false,
+      "location": "Boston, MA; New York City, NY; Remote-Friendly, United States; San Francisco, CA",
+      "remote": true,
       "salary": "",
       "description": "As an Applied AI team member at Anthropic, you will be a Pre-Sales architect focused on becoming a trusted technical advisor helping systems integrators, startups, and other GovTech companies understand the value of Claude and paint the vision on how they can successfully integrate and deploy...",
       "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5460211008",
