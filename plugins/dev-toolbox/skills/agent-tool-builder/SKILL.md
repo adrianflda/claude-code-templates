@@ -2,6 +2,7 @@
 name: agent-tool-builder
 description: "Design tool schemas and descriptions for LLM agents and MCP servers (JSON Schema, description writing, validation, error results). Use when defining or reviewing tools, function calling, or MCP tools."
 source: vibeship-spawner-skills (Apache 2.0)
+disable-model-invocation: true
 ---
 
 # Agent Tool Builder

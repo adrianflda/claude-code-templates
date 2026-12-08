@@ -139,6 +139,16 @@ class PromptAuditTest(unittest.TestCase):
         self.assertEqual(res["unused_plugin_skills"], ["qk:idle-plugin-skill"])
         self.assertEqual(set(res["suggested_skill_overrides"]), {"idle-cmd"})
 
+    def test_a_skill_with_disable_model_invocation_counts_as_hidden(self):
+        # The flag removes the skill from the model's listing, so its description costs nothing.
+        plug = os.path.join(self.tmp, "plug")
+        write(os.path.join(plug, "skills", "idle-plugin-skill", "SKILL.md"),
+              "---\nname: idle-plugin-skill\ndescription: x\ndisable-model-invocation: true\n---\n")
+        res = self.run_audit()
+        by = {it["name"]: it for it in res["items"]}
+        self.assertTrue(by["qk:idle-plugin-skill"]["off"])
+        self.assertEqual(res["unused_plugin_skills"], [])
+
     def test_keep_excludes_names_from_suggestions(self):
         res = self.run_audit(keep=["idle-skill", "idle-plugin-skill"])
         self.assertEqual(set(res["suggested_skill_overrides"]), {"idle-cmd"})

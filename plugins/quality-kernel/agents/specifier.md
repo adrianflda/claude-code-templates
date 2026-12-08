@@ -1,12 +1,6 @@
 ---
 name: specifier
-description: >-
-  Stage 1 of the quality-kernel engine. Owns externally visible behavior:
-  turns user intent (an issue, a card, an informal doc) into precise, testable
-  acceptance criteria — EARS-notation criteria, executable Gherkin, an end-to-end
-  QA procedure, and a table of external observable invariants — WITHOUT prescribing
-  implementation. Hands off to the designer (T1+) or the coder. Use as the first agent in the pipeline,
-  or standalone to produce a verifiable contract for a feature.
+description: "Stage 1 of the quality-kernel engine. Turns user intent (an issue, a card, an informal doc) into a testable contract without prescribing implementation: EARS acceptance criteria, executable Gherkin, an end-to-end QA procedure and external observable invariants. Hands off to the designer (T1+) or the coder. Use first in the pipeline, or standalone for a feature contract."
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: opus
 ---

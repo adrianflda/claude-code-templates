@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "as_of": "2026-01-01",
+  "source": "placeholder, not Bedrock billing: replace with your account's prices",
+  "models": {
+    "claude-fable-5-2": {"verified": false, "input": 8, "cache_write_5m": 10, "cache_write_1h": 16, "cache_read": 0.8, "output": 40},
+    "claude-opus-5-5": {"verified": false, "input": 4, "cache_write_5m": 5, "cache_write_1h": 8, "cache_read": 0.4, "output": 20},
+    "claude-sonnet-5-5": {"verified": false, "input": 2, "cache_write_5m": 2.5, "cache_write_1h": 4, "cache_read": 0.2, "output": 10},
+    "claude-haiku-5-5": {"verified": false, "input": 1, "cache_write_5m": 1.25, "cache_write_1h": 2, "cache_read": 0.1, "output": 5}
+  },
+  "routing": {
+    "main_preferred": "us.anthropic.claude-fable-5-2",
+    "main_fallback": "us.anthropic.claude-opus-5-5",
+    "subagent": "us.anthropic.claude-sonnet-5-5",
+    "haiku": "us.anthropic.claude-haiku-5-5"
+  }
+}

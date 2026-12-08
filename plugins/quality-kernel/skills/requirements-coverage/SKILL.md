@@ -1,12 +1,6 @@
 ---
 name: requirements-coverage
-description: >-
-  Analyze whether an existing codebase (one repo or several integrated repos) already satisfies a set
-  of requirements, or whether things must still be built/adjusted. Extracts requirements from flexible
-  sources (a prompt, document paths, issues, OR an image showing where the docs are), maps the repos,
-  and produces a coverage map — cumple / parcial / falta with evidence — verified BY EXECUTION where a
-  runnable check exists (not by opinion). Read-only. Use when asked "does what we built meet these
-  requirements / what's missing across our apps?".
+description: "Checks whether existing code (one repo or several integrated repos) already meets a set of requirements, or what must still be built. Takes the requirements from a prompt, documents, issues or an image showing where the docs are, and produces a cumple / parcial / falta coverage map with evidence, verified by execution where a check can run, not by opinion. Read-only. Use for \"does what we built meet these requirements / what's missing?\"."
 ---
 
 # Requirements coverage — deep, cross-repo, hybrid-rigor, READ-ONLY

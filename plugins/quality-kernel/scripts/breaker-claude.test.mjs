@@ -73,6 +73,33 @@ test("isolatedEnv: cloud credentials pass only for the provider that is switched
   assert.deepEqual(Object.keys(isolatedEnv({ ...cloud, CLAUDE_CODE_USE_BEDROCK: "0" })).sort(), ["CLAUDE_CODE_USE_BEDROCK", "PATH"]);
 });
 
+test("isolatedEnv: keeps the proxy route, so a session inside a network sandbox can reach the API", () => {
+  // A sandbox that only allows egress through its proxy leaves an isolated session with no route
+  // (ENOTFOUND) when these are dropped. They are routing, not credentials or context.
+  const proxy = { HTTPS_PROXY: "p", https_proxy: "p", HTTP_PROXY: "p", http_proxy: "p", NO_PROXY: "n", no_proxy: "n", ALL_PROXY: "p", all_proxy: "p" };
+  const env = isolatedEnv({ PATH: "/bin", ...proxy, GRPC_PROXY: "g", CLOUDSDK_PROXY_PASSWORD: "x", GIT_SSH_COMMAND: "s" });
+  assert.deepEqual(Object.keys(env).sort(), ["PATH", ...Object.keys(proxy)].sort());
+});
+
+test("runIsolated: a failed session reports the error claude printed on stdout", async () => {
+  // claude -p --output-format json exits non-zero with an empty stderr and the reason in the JSON
+  // result; reporting only stderr left callers with "session failed: " and nothing to act on.
+  const { runIsolated } = await import("./breaker-claude.mjs");
+  const tmp = mkdtempSync(join(tmpdir(), "qk-fail-"));
+  try {
+    const fake = join(tmp, "fake-claude");
+    const replyFile = join(tmp, "reply.json");
+    writeFileSync(replyFile, JSON.stringify({ is_error: true, result: "API Error: Can't reach the API server (ENOTFOUND)" }));
+    writeFileSync(fake, `#!/bin/sh\ncat >/dev/null\ncat '${replyFile}'\nexit 1\n`);
+    chmodSync(fake, 0o755);
+    const r = runIsolated({ prompt: "q", systemPrompt: "s", claudeBin: fake });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /ENOTFOUND/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test("validateBlindInput: only the four blind keys are accepted", () => {
   assert.equal(validateBlindInput(blind()), null);
   assert.match(validateBlindInput({ ...blind(), diff: "+code" }), /diff/);

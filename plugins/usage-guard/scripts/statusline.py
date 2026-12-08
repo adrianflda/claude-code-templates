@@ -11,6 +11,17 @@ Styles (``--style`` or ``USAGE_GUARD_STATUSLINE_STYLE``):
   powerline  one line with Nerd Font glyphs and colored segments
   multiline  two lines: identity on top, budgets below
 
+On a provider without plan limits (Amazon Bedrock, Vertex, an API key) the
+5-hour and 7-day fields are absent from the JSON, so they are left out instead
+of showing "--%". What is spent is shown instead: this session, today and this
+month. The session figure is Claude Code's own estimate (``cost.total_cost_usd``),
+not the provider's bill. Today and this month are added up by this script in
+a small file (``USAGE_GUARD_SPEND_FILE``, default
+``~/.claude/usage-guard-spend.json``): each time it runs it adds what the session
+spent since the last time. It only sees Claude Code on this machine, from the
+day it was first installed. ``USAGE_GUARD_MONTHLY_BUDGET`` (USD, optional)
+colors the month figure.
+
 No network, no subprocesses. Never crashes; always prints something.
 """
 import argparse
@@ -18,6 +29,11 @@ import json
 import os
 import sys
 import time
+
+try:
+    import fcntl
+except ImportError:  # not on Windows; the ledger then runs without a lock
+    fcntl = None
 
 RESET = "\033[0m"
 DIM = "\033[2m"
@@ -122,8 +138,81 @@ def tokens_k(v):
     return f"{v/1000:.0f}k" if v >= 1000 else f"{int(v)}"
 
 
+KEEP_SESSIONS_DAYS = 40   # a session not seen for this long is forgotten
+KEEP_DAYS = 400           # daily totals older than this are dropped
+
+
+def spend_file():
+    return os.environ.get("USAGE_GUARD_SPEND_FILE") or os.path.join(
+        os.path.expanduser("~"), ".claude", "usage-guard-spend.json")
+
+
+def record_spend(session_id, cost, now, path=None):
+    """Add what this session spent since the last call to today's total.
+
+    Returns (today_usd, month_usd), or (None, None) when the ledger cannot be
+    read or written. A session seen for the first time adds its whole cost; a
+    cost that went down (should not happen) only resets the baseline.
+    """
+    if not session_id or cost is None:
+        return None, None
+    path = path or spend_file()
+    day = time.strftime("%Y-%m-%d", time.localtime(now))
+    month = day[:7]
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        # The lock lives on its own file so the ledger can be replaced atomically.
+        with open(path + ".lock", "a") as lock:
+            if fcntl:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                with open(path, "rb") as fh:
+                    raw = fh.read()
+            except FileNotFoundError:
+                raw = b""
+            try:
+                # UnicodeDecodeError is a ValueError: bad bytes reset the ledger too.
+                ledger = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+            except ValueError:
+                ledger = {}
+            if not isinstance(ledger, dict):
+                ledger = {}
+            sessions = ledger.get("sessions") if isinstance(ledger.get("sessions"), dict) else {}
+            days = ledger.get("days") if isinstance(ledger.get("days"), dict) else {}
+            last = num((sessions.get(session_id) or {}).get("cost"))
+            delta = cost if last is None else max(0.0, cost - last)
+            changed = last is None or cost != last
+            if changed:
+                days[day] = round((num(days.get(day)) or 0.0) + delta, 6)
+                sessions[session_id] = {"cost": cost, "seen": now}
+                cutoff_s = now - KEEP_SESSIONS_DAYS * 86400
+                sessions = {k: v for k, v in sessions.items()
+                            if isinstance(v, dict) and (num(v.get("seen")) or 0) >= cutoff_s}
+                cutoff_d = time.strftime("%Y-%m-%d", time.localtime(now - KEEP_DAYS * 86400))
+                days = {k: v for k, v in days.items() if k >= cutoff_d}
+                # Write a temp file and rename it over the ledger: a crash mid-write
+                # leaves the old ledger intact instead of an empty or partial one.
+                tmp = "%s.%d.tmp" % (path, os.getpid())
+                with open(tmp, "w", encoding="utf-8") as out:
+                    json.dump({"sessions": sessions, "days": days}, out)
+                    out.flush()
+                    os.fsync(out.fileno())
+                os.replace(tmp, path)
+            today = num(days.get(day)) or 0.0
+            month_total = sum(num(v) or 0.0 for k, v in days.items() if k.startswith(month))
+            return today, month_total
+    except Exception:
+        return None, None
+
+
+def money(v):
+    if v is None:
+        return None
+    return f"${v:.2f}" if v < 1000 else f"${v:,.0f}"
+
+
 class Fields:
-    def __init__(self, data, now):
+    def __init__(self, data, now, ledger_path=None, record=True):
         self.model = get(data, "model", "display_name") or get(data, "model", "id") or "?"
         self.ctx_pct = num(get(data, "context_window", "used_percentage"))
         cu = get(data, "context_window", "current_usage") or {}
@@ -141,6 +230,33 @@ class Fields:
         self.five_left = reset_label(self.five_reset, now, FIVE_H)
         self.week_left = reset_label(self.week_reset, now, WEEK)
         self.week_pace = pace(self.week_pct, self.week_reset, now, WEEK)
+        # Plan limits only exist on a Claude subscription; elsewhere the JSON has none.
+        self.has_plan = self.five_pct is not None or self.week_pct is not None
+        self.today = self.month = None
+        if record and self.cost is not None and not self.has_plan:
+            self.today, self.month = record_spend(data.get("session_id"), self.cost, now, ledger_path)
+        self.budget = num(os.environ.get("USAGE_GUARD_MONTHLY_BUDGET"))
+        if self.budget is not None and self.budget <= 0:
+            self.budget = None
+
+    def month_pct(self):
+        if self.month is None or self.budget is None:
+            return None
+        return self.month / self.budget * 100
+
+    def spend_parts(self):
+        """[(text, percent-for-color)] for session / today / month; empty without a cost."""
+        if self.cost is None:
+            return []
+        parts = [(f"{money(self.cost)} session", None)]
+        if self.today is not None:
+            parts.append((f"{money(self.today)} today", None))
+        if self.month is not None:
+            txt = f"{money(self.month)} month"
+            if self.budget is not None:
+                txt += f"/{money(self.budget)}"
+            parts.append((txt, self.month_pct()))
+        return parts
 
     def pct(self, v):
         return "--%" if v is None else f"{v:.0f}%"
@@ -153,15 +269,22 @@ def c(color, text, color_on=True):
     return f"{FG[color]}{text}{RESET}" if color_on else text
 
 
+def spend_colored(f, color):
+    return [c(level(p, 75, 100), t, color) if p is not None else t for t, p in f.spend_parts()]
+
+
 def style_minimal(f, color):
     parts = [str(f.model), f"ctx {f.pct(f.ctx_pct)}"]
-    parts.append(c(level(f.five_pct), f"5h {f.pct(f.five_pct)}", color))
-    week = f"7d {f.pct(f.week_pct)}"
-    if f.week_pace:
-        week += f" pace {f.pace_txt()}"
-    if f.week_left:
-        week += f" ↺{f.week_left}"
-    parts.append(c(level(f.week_pct, 50, 75), week, color))
+    if f.has_plan:
+        parts.append(c(level(f.five_pct), f"5h {f.pct(f.five_pct)}", color))
+        week = f"7d {f.pct(f.week_pct)}"
+        if f.week_pace:
+            week += f" pace {f.pace_txt()}"
+        if f.week_left:
+            week += f" ↺{f.week_left}"
+        parts.append(c(level(f.week_pct, 50, 75), week, color))
+    else:
+        parts.extend(spend_colored(f, color))
     parts.append(f.dir)
     if f.branch:
         parts.append(f.branch)
@@ -171,13 +294,19 @@ def style_minimal(f, color):
 def style_bar(f, color):
     parts = [str(f.model)]
     parts.append(f"ctx {bar(f.ctx_pct)} {f.pct(f.ctx_pct)}")
-    parts.append(c(level(f.five_pct), f"5h {bar(f.five_pct, 5)} {f.pct(f.five_pct)}", color))
-    week = f"7d {bar(f.week_pct)} {f.pct(f.week_pct)}"
-    if f.week_pace:
-        week += f" {f.pace_txt()}"
-    if f.week_left:
-        week += f" ↺{f.week_left}"
-    parts.append(c(level(f.week_pct, 50, 75), week, color))
+    if f.has_plan:
+        parts.append(c(level(f.five_pct), f"5h {bar(f.five_pct, 5)} {f.pct(f.five_pct)}", color))
+        week = f"7d {bar(f.week_pct)} {f.pct(f.week_pct)}"
+        if f.week_pace:
+            week += f" {f.pace_txt()}"
+        if f.week_left:
+            week += f" ↺{f.week_left}"
+        parts.append(c(level(f.week_pct, 50, 75), week, color))
+    else:
+        for text, p in f.spend_parts():
+            if p is not None:
+                text = f"{text} {bar(p, 5)}"
+            parts.append(c(level(p, 75, 100), text, color) if p is not None else text)
     parts.append(f.dir + (f" {f.branch}" if f.branch else ""))
     return " │ ".join(parts)
 
@@ -189,6 +318,9 @@ def style_powerline(f, color):
             (level(f.five_pct), f"  5h {f.pct(f.five_pct)} "),
             (level(f.week_pct, 50, 75), f"  7d {f.pct(f.week_pct)}" + (f" {f.pace_txt()}" if f.week_pace else "") + (f" ↺{f.week_left}" if f.week_left else "") + " "),
             ("magenta", f"  {f.dir}" + (f"  {f.branch}" if f.branch else "") + " ")]
+    if not f.has_plan:  # no plan limits (Bedrock, Vertex, API key): show what is spent instead
+        spend = [(level(p, 75, 100) if p is not None else "cyan", f" {t} ") for t, p in f.spend_parts()]
+        segs = segs[:2] + spend + segs[4:]
     if not color:
         return sep.join(t for _, t in segs)
     out = ""
@@ -205,6 +337,8 @@ def style_multiline(f, color):
     ctx = f"ctx {bar(f.ctx_pct, 10)} {f.pct(f.ctx_pct)}"
     if f.ctx_tokens and f.ctx_size:
         ctx += f" ({f.ctx_tokens}/{f.ctx_size})"
+    if not f.has_plan:
+        return top + "\n" + " │ ".join([ctx] + spend_colored(f, color))
     five = c(level(f.five_pct), f"5h {bar(f.five_pct, 5)} {f.pct(f.five_pct)}" + (f" ↺{f.five_left}" if f.five_left else ""), color)
     week = f"7d {bar(f.week_pct, 10)} {f.pct(f.week_pct)}"
     if f.week_pace:
@@ -230,9 +364,22 @@ SAMPLE = {
 }
 
 
-def render(data, style, color, now=None):
+SAMPLE_BEDROCK = {
+    "session_id": "preview",
+    "model": {"display_name": "Opus 5.5"},
+    "workspace": {"current_dir": "/Users/adrian/Projects/claude-code-templates"},
+    "context_window": {"used_percentage": 42, "context_window_size": 1000000,
+                        "current_usage": {"input_tokens": 1200, "cache_read_input_tokens": 82000, "cache_creation_input_tokens": 900}},
+    "cost": {"total_cost_usd": 1.84},
+}
+
+
+def render(data, style, color, now=None, ledger_path=None, record=True, spend=None):
+    """spend=(today, month) skips the ledger; used by --preview so it writes nothing."""
     now = time.time() if now is None else now
-    f = Fields(data if isinstance(data, dict) else {}, now)
+    f = Fields(data if isinstance(data, dict) else {}, now, ledger_path, record and spend is None)
+    if spend is not None:
+        f.today, f.month = spend
     fn = STYLES.get(style) or style_minimal
     return fn(f, color)
 
@@ -251,6 +398,8 @@ def main(argv=None):
         for name in ("minimal", "bar", "powerline", "multiline"):
             print(f"{DIM}[{name}]{RESET}")
             print(render(SAMPLE, name, color, now))
+            print(f"{DIM}[{name}, no plan limits: Bedrock / Vertex / API key]{RESET}")
+            print(render(SAMPLE_BEDROCK, name, color, now, spend=(6.10, 38.20)))
             print()
         return 0
     try:

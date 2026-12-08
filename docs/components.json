@@ -50276,7 +50276,7 @@
       "id": "dev-toolbox",
       "type": "plugin",
       "description": "One install for daily software work: bundles quality-kernel, pre-push-review, usage-guard, the two guards and agent-skills, and adds curated stack skills (TypeScript, React, Next.js, Python, Docker, AWS serverless, Google Cloud, Terraform/OpenTofu, Playwright, interface design and motion, LLM agents and MCP).",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "keywords": [
         "bundle",
         "fullstack",
@@ -50375,7 +50375,7 @@
       "id": "quality-kernel",
       "type": "plugin",
       "description": "A quality-assurance kernel for agentic development: a seven-agent SwarmForge-style engine (specifier -> designer -> coder -> cleaner -> architect -> hardener -> QA) with deterministic quality tools, a blind live-oracle verifier, epistemic-discipline gates, and a deterministic quality gate (/gate).",
-      "version": "0.16.0",
+      "version": "0.16.1",
       "keywords": [
         "quality-gate",
         "multi-agent",
@@ -50429,7 +50429,7 @@
       "id": "usage-guard",
       "type": "plugin",
       "description": "Keeps a Claude Code subscription inside its weekly limit: a price-weighted usage report from the local transcripts (by kind, model, session, subagent), a read-only configuration doctor that flags plan-draining settings, and a status line with four styles showing the 5-hour and 7-day limits and the burn pace. Hooks cap context per call (main and subagents) and subagent spawns per session. A prompt audit lists unused skills and agents with a skillOverrides block. claude-mem can be paused, resumed and moved to another provider.",
-      "version": "0.6.0",
+      "version": "0.6.2",
       "keywords": [
         "usage",
         "tokens",
@@ -50479,7 +50479,7 @@
         "name": "quality-kernel",
         "source": "./plugins/quality-kernel",
         "description": "A quality-assurance kernel for agentic development: a seven-agent SwarmForge-style engine (specifier -> designer -> coder -> cleaner -> architect -> hardener -> QA) with deterministic quality tools, a blind live-oracle verifier, epistemic-discipline gates, and a deterministic quality gate (/gate).",
-        "version": "0.16.0",
+        "version": "0.16.1",
         "category": "quality-gates",
         "keywords": [
           "quality-gate",
@@ -50529,7 +50529,7 @@
         "name": "usage-guard",
         "source": "./plugins/usage-guard",
         "description": "Keeps a Claude Code subscription inside its weekly limit: a price-weighted usage report from the local transcripts (by kind, model, session, subagent), a read-only configuration doctor that flags plan-draining settings, and a status line with four styles showing the 5-hour and 7-day limits and the burn pace. Hooks cap context per call (main and subagents) and subagent spawns per session. A prompt audit lists unused skills and agents with a skillOverrides block. claude-mem can be paused, resumed and moved to another provider.",
-        "version": "0.6.0",
+        "version": "0.6.2",
         "category": "productivity",
         "keywords": [
           "usage",
@@ -50609,7 +50609,7 @@
         "name": "dev-toolbox",
         "source": "./plugins/dev-toolbox",
         "description": "One install for daily software work: bundles quality-kernel, pre-push-review, usage-guard, the two guards and agent-skills, and adds curated stack skills (TypeScript, React, Next.js, Python, Docker, AWS serverless, Google Cloud, Terraform/OpenTofu, Playwright, interface design and motion, LLM agents and MCP).",
-        "version": "0.3.2",
+        "version": "0.3.3",
         "category": "bundle",
         "keywords": [
           "bundle",

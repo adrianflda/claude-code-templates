@@ -13,6 +13,20 @@ sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 import statusline  # noqa: E402
 import report  # noqa: E402
 
+_SHELL_BEDROCK = {}
+
+
+def setUpModule():
+    """The baseline tests must not depend on the developer's shell: a Bedrock variable in it would make the
+    report read the real config dir."""
+    for name in ("CLAUDE_CODE_USE_BEDROCK", "USAGE_GUARD_PRICES"):
+        if name in os.environ:
+            _SHELL_BEDROCK[name] = os.environ.pop(name)
+
+
+def tearDownModule():
+    os.environ.update(_SHELL_BEDROCK)
+
 
 class StatuslineTests(unittest.TestCase):
     def test_every_style_renders_sample(self):
@@ -314,7 +328,8 @@ class DoctorTests(unittest.TestCase):
         env = dict(os.environ)
         env["CLAUDE_CONFIG_DIR"] = tmp
         for k in ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_CODE_AUTO_COMPACT_WINDOW", "CLAUDE_CODE_SUBAGENT_MODEL",
-                  "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS", "ANTHROPIC_API_KEY"):
+                  "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS", "ANTHROPIC_API_KEY",
+                  "CLAUDE_CODE_USE_BEDROCK"):  # baseline behaviour must not depend on the developer's shell
             env.pop(k, None)
         import subprocess
         r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "..", "scripts", "doctor.py"), "--cwd", tmp],

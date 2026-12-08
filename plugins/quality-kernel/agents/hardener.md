@@ -1,10 +1,6 @@
 ---
 name: hardener
-description: >-
-  Stage 5 of the quality-kernel engine. Mutation-hardening after the architect: kills
-  surviving mutants with two-layer mutation (framework + semantic for high-risk zones),
-  covers the uncovered, and runs the deterministic tool sequence with survivor-triage.
-  Hands off to QA. (SwarmForge spells this role "hardender".)
+description: "Stage 5 of the quality-kernel engine. Mutation-hardening after the architect: kills surviving mutants (framework mutation plus semantic mutation in high-risk zones), covers the uncovered and triages survivors with the deterministic tool sequence. Hands off to QA."
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: opus
 ---

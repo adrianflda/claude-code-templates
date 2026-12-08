@@ -1,6 +1,7 @@
 ---
 name: playwright-suite
 description: Setting up and maintaining a Playwright Test suite (playwright.config.ts, projects, signed-in state, fixtures, flaky tests, CI workflow, sharding). Use when creating or changing a suite's configuration or CI, or when a test is flaky. For driving a browser by hand or generating one test, use /dev-toolbox:playwright-cli.
+disable-model-invocation: true
 ---
 
 # Playwright suite

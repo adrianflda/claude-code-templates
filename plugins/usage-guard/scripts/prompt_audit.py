@@ -46,6 +46,21 @@ def enabled_plugin_dirs(settings):
     return [(name.split("@")[0], p) for name, p in cc.enabled_plugin_dirs(settings)]
 
 
+def hidden_from_model(path):
+    """True when the frontmatter sets ``disable-model-invocation: true``: Claude Code then
+    leaves the skill out of the model's listing, so its description costs no tokens."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            head = f.read(6000)
+    except OSError:
+        return False
+    if not head.startswith("---"):
+        return False
+    end = head.find("\n---", 3)
+    fm = head[3:end] if end != -1 else ""
+    return re.search(r"^disable-model-invocation:\s*[\"']?true[\"']?\s*$", fm, re.M | re.I) is not None
+
+
 def add_item(items, kind, name, path, scope):
     if any(it["kind"] == kind and it["name"] == name for it in items):
         return  # a skill and a command with the same name are one skill to Claude Code
@@ -56,6 +71,7 @@ def add_item(items, kind, name, path, scope):
     except OSError:
         born = 0
     items.append({"kind": kind, "name": name, "path": path, "scope": scope, "born": born,
+                  "hidden": hidden_from_model(path),
                   "tokens": max(len(desc) // 4, 25), "desc": desc[:80].replace("\n", " ")})
 
 
@@ -157,7 +173,7 @@ def audit(settings, cwd, root, days, mode="user-invocable-only", grace=7, now=No
         it["uses"] = uses_for(it, counts)
         # skillOverrides does not reach a plugin's skills: an entry for one changes nothing.
         it["plugin"] = it["scope"] not in ("user", "project")
-        it["off"] = not it["plugin"] and overrides.get(it["name"]) in ("off", "user-invocable-only")
+        it["off"] = it["hidden"] or (not it["plugin"] and overrides.get(it["name"]) in ("off", "user-invocable-only"))
         it["new"] = it["born"] > now - grace * 86400
     known = {it["name"] for it in items} | {it["name"].split(":", 1)[1] for it in items if ":" in it["name"]}
     unknown = sorted(n for n in list(counts["skill"]) + list(counts["agent"]) if n not in known

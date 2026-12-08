@@ -1,10 +1,6 @@
 ---
 name: architect
-description: >-
-  Stage 4 of the quality-kernel engine. Owns architectural improvements only —
-  module boundaries, dependency direction, information hiding, property-testing support.
-  Surfaces coupling and dependency problems and repartitions within the human's intended
-  design; it does not redesign intent. Hands off to the hardener.
+description: "Stage 4 of the quality-kernel engine. Architectural improvements only: module boundaries, dependency direction, information hiding, property-testing support. Repartitions within the human's intended design and never redesigns intent. Hands off to the hardener."
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: opus
 ---

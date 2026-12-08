@@ -1,6 +1,7 @@
 ---
 name: nextjs-best-practices
 description: Next.js App Router decisions (Server vs Client Components, data fetching and caching, Server Actions, route handlers, metadata). Use when writing or reviewing code in a Next.js app directory. Not for plain React components (react-best-practices).
+disable-model-invocation: true
 ---
 
 # Next.js App Router

@@ -1,10 +1,6 @@
 ---
 name: coder
-description: >-
-  Stage 2 of the quality-kernel engine. Owns implementation of approved behavior
-  slices: writes unit tests first (genuine RED, TDD), then the minimal implementation,
-  plus the acceptance-test harness that runs the specifier's Gherkin. Anchors every
-  assertion to the contract, never to a paraphrase. Hands off to the cleaner.
+description: "Stage 2 of the quality-kernel engine. Implements approved behavior slices by TDD (genuine RED unit tests first, then the minimal code) plus the acceptance harness that runs the specifier's Gherkin. Every assertion anchors to the contract. Hands off to the cleaner."
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: sonnet
 ---
