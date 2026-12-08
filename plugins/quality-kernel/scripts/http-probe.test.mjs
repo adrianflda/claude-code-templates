@@ -2,7 +2,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 
-import { isAcceptableHost, jsonPointer, redactUrl, runHttpVector, validateHttpSpec } from "./http-probe.mjs";
+import { isAcceptableHost, isRetryableNetworkError, jsonPointer, redactUrl, runHttpVector, validateHttpSpec } from "./http-probe.mjs";
 
 // A real local system: an in-memory cart with an idempotency bug on POST /cart/items.
 let server;
@@ -189,6 +189,173 @@ test("runHttpVector: INSTRUMENT-BROKEN for a non-local system, an invalid spec, 
   const slow = await runHttpVector({ systemUrl: base, spec: spec([{ method: "GET", path: "/slow" }], { status: 200 }), timeoutMs: 200 });
   assert.equal(slow.result, "INSTRUMENT-BROKEN");
   assert.match(slow.reason, /timed out|abort/i);
+});
+
+// --- One repeat after no HTTP answer, only when a second send cannot change what the vector observes. ---
+
+// What fetch throws: TypeError("fetch failed") with the socket error as its cause.
+const fetchFailed = (code, message = code) => Object.assign(new TypeError("fetch failed"), { cause: Object.assign(new Error(message), { code }) });
+const TLS_DROP = "Client network socket disconnected before secure TLS connection was established";
+
+test("isRetryableNetworkError: a request that never left is repeatable for any method", () => {
+  for (const method of ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]) {
+    assert.equal(isRetryableNetworkError(method, fetchFailed("EPIPE", "write EPIPE")), true, `${method} EPIPE`);
+    assert.equal(isRetryableNetworkError(method, fetchFailed("UND_ERR_CONNECT_TIMEOUT")), true, `${method} connect timeout`);
+    assert.equal(isRetryableNetworkError(method, fetchFailed("EAI_AGAIN")), true, `${method} EAI_AGAIN`);
+    assert.equal(isRetryableNetworkError(method, fetchFailed("ECONNRESET", TLS_DROP)), true, `${method} TLS drop`);
+  }
+});
+
+test("isRetryableNetworkError: a connection lost after the request left is repeatable for GET and HEAD only", () => {
+  for (const code of ["ECONNRESET", "UND_ERR_SOCKET"]) {
+    assert.equal(isRetryableNetworkError("GET", fetchFailed(code)), true);
+    assert.equal(isRetryableNetworkError("HEAD", fetchFailed(code)), true);
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) assert.equal(isRetryableNetworkError(method, fetchFailed(code)), false, `${method} ${code}`);
+  }
+});
+
+test("isRetryableNetworkError: a timeout, a refused connection and an unknown error are never repeatable", () => {
+  const timeout = Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
+  const abort = Object.assign(new Error("This operation was aborted"), { name: "AbortError" });
+  for (const method of ["GET", "POST"]) {
+    assert.equal(isRetryableNetworkError(method, timeout), false);
+    assert.equal(isRetryableNetworkError(method, abort), false);
+    // A timeout wins even when a repeatable code sits deeper in the chain.
+    assert.equal(isRetryableNetworkError(method, Object.assign(new Error("x"), { name: "TimeoutError", cause: fetchFailed("EPIPE") })), false);
+    assert.equal(isRetryableNetworkError(method, fetchFailed("ECONNREFUSED")), false);
+    assert.equal(isRetryableNetworkError(method, fetchFailed("ENOTFOUND")), false);
+    assert.equal(isRetryableNetworkError(method, new TypeError("fetch failed")), false);
+    assert.equal(isRetryableNetworkError(method, undefined), false);
+    assert.equal(isRetryableNetworkError(method, "write EPIPE"), false);
+  }
+});
+
+// A local system that closes the connection of the next `drop` requests without answering.
+async function droppingServer() {
+  const state = { drop: 0, seen: [] };
+  const srv = createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      const dropped = state.drop > 0;
+      state.seen.push({ method: req.method, url: req.url, body, dropped });
+      if (dropped) return state.drop--, req.socket.destroy();
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ n: state.seen.length }));
+    });
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  return { state, url: `http://127.0.0.1:${srv.address().port}`, close: () => new Promise((r) => srv.close(r)) };
+}
+
+test("runHttpVector: a GET whose connection drops once is sent once more and the second answer is judged", async () => {
+  const sys = await droppingServer();
+  try {
+    sys.state.drop = 1;
+    const r = await runHttpVector({ systemUrl: sys.url, retryWaitMs: 0, spec: spec([{ method: "GET", path: "/a" }], { status: 200, json: [{ pointer: "/n", equals: 2 }] }) });
+    assert.equal(r.result, "HOLDS");
+    assert.deepEqual(sys.state.seen.map((s) => [s.method, s.url, s.dropped]), [["GET", "/a", true], ["GET", "/a", false]]);
+    assert.equal(r.steps.length, 1);
+    assert.equal(typeof r.steps[0].retried, "string");
+    assert.equal(r.steps[0].response.status, 200);
+  } finally {
+    await sys.close();
+  }
+});
+
+test("runHttpVector: a request that is answered is sent exactly once and its step has no retried mark", async () => {
+  const sys = await droppingServer();
+  try {
+    const r = await runHttpVector({ systemUrl: sys.url, retryWaitMs: 0, spec: spec([{ method: "GET", path: "/a" }, { method: "POST", path: "/b", body: { k: 1 } }], { status: 200 }) });
+    assert.equal(r.result, "HOLDS");
+    assert.equal(sys.state.seen.length, 2);
+    assert.equal(r.steps.some((s) => "retried" in s), false);
+  } finally {
+    await sys.close();
+  }
+});
+
+test("runHttpVector: a GET dropped twice reaches the system exactly twice and is INSTRUMENT-BROKEN with both reasons", async () => {
+  const sys = await droppingServer();
+  try {
+    sys.state.drop = 2;
+    const r = await runHttpVector({ systemUrl: sys.url, retryWaitMs: 0, spec: spec([{ method: "GET", path: "/a" }], { status: 200 }) });
+    assert.equal(r.result, "INSTRUMENT-BROKEN");
+    assert.match(r.reason, /^requests\[0\] GET \/a could not complete: .+ \(sent again once after: .+\)$/);
+    assert.equal(sys.state.seen.length, 2);
+    assert.equal(r.steps.length, 0);
+  } finally {
+    await sys.close();
+  }
+});
+
+test("runHttpVector: a POST whose connection drops after it was received is never sent again", async () => {
+  const sys = await droppingServer();
+  try {
+    sys.state.drop = 1;
+    const r = await runHttpVector({ systemUrl: sys.url, retryWaitMs: 0, spec: spec([{ method: "POST", path: "/b", body: { k: 1 } }], { status: 200 }) });
+    assert.equal(r.result, "INSTRUMENT-BROKEN");
+    assert.doesNotMatch(r.reason, /sent again/);
+    assert.equal(sys.state.seen.length, 1);
+  } finally {
+    await sys.close();
+  }
+});
+
+test("runHttpVector: a POST that never left (write EPIPE) is sent once more with the same method, headers and body", async () => {
+  const sys = await droppingServer();
+  try {
+    const calls = [];
+    const fetchImpl = async (url, init) => {
+      calls.push({ url: String(url), method: init.method, headers: init.headers, body: init.body });
+      if (calls.length === 1) throw fetchFailed("EPIPE", "write EPIPE");
+      return fetch(url, init);
+    };
+    const r = await runHttpVector({
+      systemUrl: sys.url,
+      retryWaitMs: 0,
+      fetchImpl,
+      spec: spec([{ method: "POST", path: "/b", headers: { "x-run": "r1" }, body: { k: 1 } }], { status: 200, json: [{ pointer: "/n", equals: 1 }] }),
+    });
+    assert.equal(r.result, "HOLDS");
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[1], calls[0]);
+    assert.deepEqual(sys.state.seen.map((s) => [s.method, s.url, s.body]), [["POST", "/b", '{"k":1}']]);
+    assert.equal(r.steps[0].retried, "write EPIPE");
+  } finally {
+    await sys.close();
+  }
+});
+
+test("runHttpVector: a timeout is never sent again, even on a GET", async () => {
+  const before = seen.length;
+  const r = await runHttpVector({ systemUrl: base, timeoutMs: 150, retryWaitMs: 0, spec: spec([{ method: "GET", path: "/slow" }], { status: 200 }) });
+  assert.equal(r.result, "INSTRUMENT-BROKEN");
+  assert.doesNotMatch(r.reason, /sent again/);
+  assert.equal(seen.length - before, 1);
+});
+
+test("runHttpVector: only the dropped request is repeated; earlier and later writes run once", async () => {
+  const sys = await droppingServer();
+  try {
+    let n = 0;
+    const fetchImpl = async (url, init) => {
+      n += 1;
+      if (n === 2) throw fetchFailed("ECONNRESET", TLS_DROP);
+      return fetch(url, init);
+    };
+    const r = await runHttpVector({
+      systemUrl: sys.url,
+      retryWaitMs: 0,
+      fetchImpl,
+      spec: spec([{ method: "POST", path: "/one" }, { method: "POST", path: "/two" }, { method: "GET", path: "/three" }], { status: 200, json: [{ pointer: "/n", equals: 3 }] }),
+    });
+    assert.equal(r.result, "HOLDS");
+    assert.deepEqual(sys.state.seen.map((s) => s.url), ["/one", "/two", "/three"]);
+    assert.deepEqual(r.steps.map((s) => "retried" in s), [false, true, false]);
+  } finally {
+    await sys.close();
+  }
 });
 
 // --- Step log: the exact requests the breaker authored and ran, so a VIOLATED vector can be replayed. ---

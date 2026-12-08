@@ -9,7 +9,9 @@
 //   - the system URL must be local (isLocalTarget, the same consent gate as the UI instrument);
 //   - every path is resolved against the system URL and must stay on its origin;
 //   - redirects are never followed (the 3xx itself is what the vector observes);
-//   - every request has a timeout; a network error or timeout is INSTRUMENT-BROKEN, never VIOLATED.
+//   - every request has a timeout; a network error or timeout is INSTRUMENT-BROKEN, never VIOLATED;
+//   - a request that got no HTTP answer is sent once more only when sending it twice cannot change
+//     what the vector observes (see isRetryableNetworkError); an HTTP answer is never sent again.
 // Result: HOLDS | VIOLATED | INSTRUMENT-BROKEN (+ reason, expected, actual).
 
 import { isDeepStrictEqual } from "node:util";
@@ -213,7 +215,45 @@ function stepRecord(method, url, init, status, text) {
   };
 }
 
-export async function runHttpVector({ systemUrl, spec, timeoutMs = DEFAULT_TIMEOUT_MS, localPattern = DEFAULT_LOCAL_PATTERN, invariant = null }) {
+// A request that ended with no HTTP answer may be sent once more, but only when a second send cannot
+// change what the vector observes. A vector is a stateful sequence, so a write that may have reached
+// the system is never repeated: that could turn a network drop into a false VIOLATED.
+//   - any method: the failure shows the request never left as a whole request (the connection was
+//     never usable, or the write itself failed);
+//   - GET and HEAD only: the connection was lost at any later point.
+// Never repeated: a timeout (the system may still be working on it), a refused connection (nothing
+// listens there), and anything this list does not name.
+const NEVER_SENT_CODES = new Set(["EPIPE", "UND_ERR_CONNECT_TIMEOUT", "EAI_AGAIN"]);
+const NEVER_SENT_MESSAGE_RE = /socket disconnected before secure TLS connection was established/i;
+const CONNECTION_LOST_CODES = new Set(["ECONNRESET", "UND_ERR_SOCKET"]);
+
+function causeChain(err) {
+  const chain = [];
+  for (let e = err; e && typeof e === "object" && chain.length < 5; e = e.cause) chain.push(e);
+  return chain;
+}
+
+export function isRetryableNetworkError(method, err) {
+  const chain = causeChain(err);
+  if (chain.length === 0 || chain.some((e) => e.name === "TimeoutError" || e.name === "AbortError")) return false;
+  if (chain.some((e) => NEVER_SENT_CODES.has(e.code) || NEVER_SENT_MESSAGE_RE.test(String(e.message)))) return true;
+  return (method === "GET" || method === "HEAD") && chain.some((e) => CONNECTION_LOST_CODES.has(e.code));
+}
+
+const describeNetworkError = (err, timeoutMs) =>
+  err && err.name === "TimeoutError" ? `timed out after ${timeoutMs} ms` : String(err && err.cause ? err.cause.message || err.cause : err);
+
+export const DEFAULT_RETRY_WAIT_MS = 500;
+
+export async function runHttpVector({
+  systemUrl,
+  spec,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  localPattern = DEFAULT_LOCAL_PATTERN,
+  invariant = null,
+  retryWaitMs = DEFAULT_RETRY_WAIT_MS,
+  fetchImpl = fetch,
+}) {
   const steps = [];
   const broken = (reason) => ({ invariant, result: "INSTRUMENT-BROKEN", reason, steps });
   if (!isLocalTarget(systemUrl, localPattern)) {
@@ -224,16 +264,31 @@ export async function runHttpVector({ systemUrl, spec, timeoutMs = DEFAULT_TIMEO
 
   let last;
   for (const [i, req] of spec.requests.entries()) {
-    try {
-      const url = new URL(req.path, systemUrl);
+    const url = new URL(req.path, systemUrl);
+    const attempt = async () => {
       const init = requestInit(req, timeoutMs);
-      const res = await fetch(url, init);
-      last = { status: res.status, text: await res.text() };
-      steps.push(stepRecord(req.method, url.href, init, last.status, last.text));
+      const res = await fetchImpl(url, init);
+      return { init, status: res.status, text: await res.text() };
+    };
+    const at = `requests[${i}] ${req.method} ${req.path} could not complete: `;
+    let got;
+    let retried;
+    try {
+      got = await attempt();
     } catch (err) {
-      const why = err && err.name === "TimeoutError" ? `timed out after ${timeoutMs} ms` : String(err && err.cause ? err.cause.message || err.cause : err);
-      return broken(`requests[${i}] ${req.method} ${req.path} could not complete: ${why}`);
+      const first = describeNetworkError(err, timeoutMs);
+      if (!isRetryableNetworkError(req.method, err)) return broken(at + first);
+      await new Promise((resolve) => setTimeout(resolve, retryWaitMs));
+      try {
+        got = await attempt();
+        retried = first;
+      } catch (again) {
+        return broken(`${at}${describeNetworkError(again, timeoutMs)} (sent again once after: ${first})`);
+      }
     }
+    last = { status: got.status, text: got.text };
+    const step = stepRecord(req.method, url.href, got.init, last.status, last.text);
+    steps.push(retried ? { ...step, retried } : step);
   }
   const verdict = judge(spec.expect, last);
   return {

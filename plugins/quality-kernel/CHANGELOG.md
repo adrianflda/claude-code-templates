@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-08
+
+### Changed
+
+- The breaker's HTTP instrument (`http-probe.mjs`) sends a request once more when it ended with no
+  HTTP answer and a second send cannot change what the vector observes: any method when the request
+  never left as a whole request (`EPIPE`, a connect timeout, `EAI_AGAIN`, a socket closed before the
+  TLS connection was established); `GET` and `HEAD` also when the connection was lost later. Before,
+  one dropped connection made the whole run `INSTRUMENT-BROKEN`. The step of a repeated request
+  carries `retried`. A second miss stays `INSTRUMENT-BROKEN`, now with both reasons.
+- Not changed: an HTTP answer of any status, a timeout and a refused connection are never sent again,
+  and neither is a `POST` / `PUT` / `PATCH` / `DELETE` whose connection was lost after it left.
+
 ## [0.16.1] - 2026-12-06
 
 ### Changed
