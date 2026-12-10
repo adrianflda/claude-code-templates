@@ -355,6 +355,14 @@ test('a transcript is protected under every alias: spelling, symlink, hard link,
     `: \${TMPDIR:=${dir}}; echo x >> $TMPDIR/s.jsonl`,
     `cat ${dir}/s.jsonl > $TMPDIR/../x/s.jsonl`,
     `cat ${dir}/s.jsonl > $TMPDIR/*.jsonl`,
+    // pre-push panel 2026-12-10: TMPDIR set without spelling its name literally
+    `export TMP""DIR=${dir}; echo x >> $TMPDIR/s.jsonl`,
+    `export TMP\\DIR=${dir}; echo x >> $TMPDIR/s.jsonl`,
+    `x=; export TMP\${x}DIR=${dir}; echo x >> $TMPDIR/s.jsonl`,
+    `printf -v TMP''DIR %s ${dir}; echo x >> $TMPDIR/s.jsonl`,
+    `. ./env.sh; cat ${dir}/s.jsonl > $TMPDIR/s.jsonl`,
+    `eval "T""MPDIR=${dir}"; echo x >> $TMPDIR/s.jsonl`,
+    `cat ${dir}/s.jsonl > $TMP""DIR/s.jsonl`,
   ]) {
     const r = run(c);
     assert.equal(r.code, 2, `expected BLOCK: ${c}\n${r.stderr}`);

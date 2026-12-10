@@ -126,12 +126,33 @@ function expandKnown(t, cwd) {
     .replace(/\$(\{PWD\}|PWD\b)/g, cwd)
     .replace(/\$(\{TMPDIR\}|TMPDIR\b)/g, TMP_DIR);
 }
-/** A dynamic word whose only expansion is a leading `$TMPDIR` / `${TMPDIR}` (e.g. `$TMPDIR/out.txt`), in a
- * command that names TMPDIR nowhere else (no assignment, export, read or `${TMPDIR:=...}`) and with no `..`.
- * Such a word is judged by where it really points, like `$HOME/...`, instead of as unknown. */
-function tmpdirWord(word, command) {
-  if (!word.dynamic || word.text.includes('..') || !/^\$(\{TMPDIR\}|TMPDIR\b)/.test(word.text)) return false;
-  if (/\bTMPDIR\b/.test(command.replace(/\$TMPDIR\b|\$\{TMPDIR\}/g, ''))) return false;
+// Builtins and programs that can set a variable (or run code that does) without spelling its name
+// literally: `export TMP${x}DIR=...`, `declare`, `read`, `printf -v`, `eval`, a sourced file, a shell.
+const SETS_VARIABLES = new Set(['export', 'declare', 'typeset', 'local', 'readonly', 'read', 'printf', 'eval',
+  'source', '.', 'set', 'unset', 'mapfile', 'readarray', 'getopts', 'builtin', 'command', 'exec', 'env', 'let',
+  'bash', 'sh', 'zsh']);
+/** True when the command cannot change TMPDIR before a `$TMPDIR` word expands: every TMPDIR in the raw
+ * text is a plain `$TMPDIR` / `${TMPDIR}` read, quotes or backslashes split no name (`TMP""DIR`), no
+ * arithmetic or `${x:=}` expansion, and every simple command is a plain program (no prefix assignment,
+ * no wrapper) that is not one of SETS_VARIABLES. A failed parse is not stable. */
+function tmpdirStable(command, cmds) {
+  if (!cmds || ASSIGNING_EXPANSION.test(command)) return false;
+  const reads = (command.match(/\$TMPDIR\b|\$\{TMPDIR\}/g) || []).length;
+  const raw = (command.match(/TMPDIR/g) || []).length;
+  const unquoted = (command.replace(/['"\\]/g, '').match(/TMPDIR/g) || []).length;
+  if (reads === 0 || raw !== reads || unquoted !== reads) return false;
+  return cmds.every((c) => {
+    const words = unwrap(c.words);
+    if (!words.length) return onlyReserved(c.words);
+    return runsUnwrapped(c.words) && !words[0].dynamic && !SETS_VARIABLES.has(basename(words[0].text));
+  });
+}
+/** A dynamic word whose only expansion is a leading `$TMPDIR` / `${TMPDIR}` (e.g. `$TMPDIR/out.txt`), with
+ * no `..` or glob, in a command where TMPDIR is stable (tmpdirStable). Such a word is judged by where it
+ * really points, like `$HOME/...`, instead of as unknown. */
+function tmpdirWord(word, ctx) {
+  if (!ctx.tmpdirStable || !word.dynamic || word.text.includes('..') ||
+      !/^\$(\{TMPDIR\}|TMPDIR\b)/.test(word.text)) return false;
   return !UNRESOLVED.test(expandKnown(word.text, '/'));
 }
 const UNRESOLVED = /[$`*?[\]{}]/;
@@ -253,7 +274,8 @@ function writesTranscript(command, transcriptPath, cwd) {
   let cmds = null;
   let parseError = null;
   try { cmds = simpleCommands(command); } catch (e) { parseError = e; }
-  const ctx = { command, transcriptPath, cwd: base, dirs: cmds ? workDirs(cmds, base) : [base], disk: diskView(transcriptPath) };
+  const ctx = { tmpdirStable: tmpdirStable(command, cmds), transcriptPath, cwd: base,
+    dirs: cmds ? workDirs(cmds, base) : [base], disk: diskView(transcriptPath) };
   // Only a command that may name a transcript (MENTIONS) has its unknowable write targets (a variable,
   // a glob, $(...)), relative *.jsonl and inline code judged as transcript writes.
   const facts = { command, transcriptPath, outsideMemory, spelled: spelling(command), ctx, cmds };
@@ -268,7 +290,7 @@ function writesTranscript(command, transcriptPath, cwd) {
 
 function transcriptLike(word, ctx) {
   const t = spelling(word.text);
-  if (tmpdirWord(word, ctx.command ?? '')) return transcriptOnDisk(word.text, ctx);
+  if (tmpdirWord(word, ctx)) return transcriptOnDisk(word.text, ctx);
   return word.dynamic || (t.includes('.claude/projects') && !inMemory(t)) ||
     Boolean(ctx.transcriptPath && word.text.includes(ctx.transcriptPath)) ||
     (/\.jsonl$/.test(t) && !/^[/~]/.test(t)) || transcriptOnDisk(word.text, ctx);
