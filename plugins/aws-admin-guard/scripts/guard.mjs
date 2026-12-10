@@ -116,12 +116,23 @@ const PROJECTS_DIR = (() => {
 /** The spelling the text checks compare: lowercase, `//` and `/./` collapsed. `..` is kept, because the
  * memory carve-out treats any `..` as leaving memory/. */
 const spelling = (t) => t.toLowerCase().replace(/\/{2,}/g, '/').replace(/\/\.(?=\/|$)/g, '');
-/** `~`, `$HOME`, `$PWD` (and their `${}` forms) expanded from the hook's own environment: the values the
- * command starts with. A word that still holds `$`, a backtick or a glob after this is not resolved. */
+/** The temporary folder the command inherits: the hook's own TMPDIR, else /tmp. */
+const TMP_DIR = process.env.TMPDIR || '/tmp';
+/** `~`, `$HOME`, `$PWD`, `$TMPDIR` (and their `${}` forms) expanded from the hook's own environment: the
+ * values the command starts with. A word that still holds `$`, a backtick or a glob after this is not resolved. */
 function expandKnown(t, cwd) {
   return t.replace(/^~(?=\/|$)/, homedir())
     .replace(/\$(\{HOME\}|HOME\b)/g, homedir())
-    .replace(/\$(\{PWD\}|PWD\b)/g, cwd);
+    .replace(/\$(\{PWD\}|PWD\b)/g, cwd)
+    .replace(/\$(\{TMPDIR\}|TMPDIR\b)/g, TMP_DIR);
+}
+/** A dynamic word whose only expansion is a leading `$TMPDIR` / `${TMPDIR}` (e.g. `$TMPDIR/out.txt`), in a
+ * command that names TMPDIR nowhere else (no assignment, export, read or `${TMPDIR:=...}`) and with no `..`.
+ * Such a word is judged by where it really points, like `$HOME/...`, instead of as unknown. */
+function tmpdirWord(word, command) {
+  if (!word.dynamic || word.text.includes('..') || !/^\$(\{TMPDIR\}|TMPDIR\b)/.test(word.text)) return false;
+  if (/\bTMPDIR\b/.test(command.replace(/\$TMPDIR\b|\$\{TMPDIR\}/g, ''))) return false;
+  return !UNRESOLVED.test(expandKnown(word.text, '/'));
 }
 const UNRESOLVED = /[$`*?[\]{}]/;
 
@@ -242,7 +253,7 @@ function writesTranscript(command, transcriptPath, cwd) {
   let cmds = null;
   let parseError = null;
   try { cmds = simpleCommands(command); } catch (e) { parseError = e; }
-  const ctx = { transcriptPath, cwd: base, dirs: cmds ? workDirs(cmds, base) : [base], disk: diskView(transcriptPath) };
+  const ctx = { command, transcriptPath, cwd: base, dirs: cmds ? workDirs(cmds, base) : [base], disk: diskView(transcriptPath) };
   // Only a command that may name a transcript (MENTIONS) has its unknowable write targets (a variable,
   // a glob, $(...)), relative *.jsonl and inline code judged as transcript writes.
   const facts = { command, transcriptPath, outsideMemory, spelled: spelling(command), ctx, cmds };
@@ -257,6 +268,7 @@ function writesTranscript(command, transcriptPath, cwd) {
 
 function transcriptLike(word, ctx) {
   const t = spelling(word.text);
+  if (tmpdirWord(word, ctx.command ?? '')) return transcriptOnDisk(word.text, ctx);
   return word.dynamic || (t.includes('.claude/projects') && !inMemory(t)) ||
     Boolean(ctx.transcriptPath && word.text.includes(ctx.transcriptPath)) ||
     (/\.jsonl$/.test(t) && !/^[/~]/.test(t)) || transcriptOnDisk(word.text, ctx);
@@ -445,14 +457,16 @@ async function main() {
     const spelled = posix.normalize(f).toLowerCase();
     if ((transcript && f === transcript) || /\.claude\/projects\/.*\.jsonl$/.test(spelled) ||
         (f && transcriptOnDisk(f, { cwd: base, dirs: [base], disk: diskView(transcript) }))) {
-      block('Session transcripts record what the human typed; they are the consent record and must not be edited.');
+      block('Files under ~/.claude/projects (session history) are read-only. Write the file somewhere else, ' +
+        'such as the project folder or $TMPDIR.');
     }
     process.exit(0);
   }
   if (tool !== 'Bash') process.exit(0);
   const command = String(ti.command ?? '');
   if (writesTranscript(command, transcript, input.cwd)) {
-    block('This command would write a session transcript. Transcripts are the consent record and must not be edited.');
+    block('This command may change a file under ~/.claude/projects (session history), which is read-only. ' +
+      'Reading it is fine; send any output somewhere else, such as $TMPDIR or a literal path outside that folder.');
   }
   const cfg = config();
   if (!selectsProfile(command, cfg.profiles)) process.exit(0);
