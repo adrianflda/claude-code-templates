@@ -116,12 +116,46 @@ const PROJECTS_DIR = (() => {
 /** The spelling the text checks compare: lowercase, `//` and `/./` collapsed. `..` is kept, because the
  * memory carve-out treats any `..` as leaving memory/. */
 const spelling = (t) => t.toLowerCase().replace(/\/{2,}/g, '/').replace(/\/\.(?=\/|$)/g, '');
-/** `~`, `$HOME`, `$PWD` (and their `${}` forms) expanded from the hook's own environment: the values the
- * command starts with. A word that still holds `$`, a backtick or a glob after this is not resolved. */
+/** The temporary folder the command inherits: the hook's own TMPDIR, else /tmp. */
+const TMP_DIR = process.env.TMPDIR || '/tmp';
+/** `~`, `$HOME`, `$PWD`, `$TMPDIR` (and their `${}` forms) expanded from the hook's own environment: the
+ * values the command starts with. A word that still holds `$`, a backtick or a glob after this is not resolved. */
 function expandKnown(t, cwd) {
   return t.replace(/^~(?=\/|$)/, homedir())
     .replace(/\$(\{HOME\}|HOME\b)/g, homedir())
-    .replace(/\$(\{PWD\}|PWD\b)/g, cwd);
+    .replace(/\$(\{PWD\}|PWD\b)/g, cwd)
+    .replace(/\$(\{TMPDIR\}|TMPDIR\b)/g, TMP_DIR);
+}
+// The only programs a line may run for its `$TMPDIR` words to be trusted: external readers, which run in
+// their own process and cannot change the shell's TMPDIR. An allowlist, because the shell has many ways to
+// set a variable without spelling its name (export TMP${x}DIR=, printf -v, read, trap, eval, source, a
+// function named like a reader). Left out on purpose: printf, test / [ (a subscript assigns), every builtin.
+const TMPDIR_READERS = new Set(['cat', 'head', 'tail', 'grep', 'egrep', 'fgrep', 'rg', 'jq', 'wc', 'cut', 'tr',
+  'nl', 'column', 'diff', 'cmp', 'comm', 'paste', 'fold', 'tac', 'rev', 'zcat', 'strings', 'od', 'hexdump',
+  'md5', 'md5sum', 'shasum', 'sha256sum', 'cksum', 'stat', 'du', 'ls', 'sort', 'uniq', 'find']);
+/** True when the command cannot change TMPDIR before a `$TMPDIR` word expands: every TMPDIR in the raw
+ * text is a plain `$TMPDIR` / `${TMPDIR}` read, quotes or backslashes split no name (`TMP""DIR`), no
+ * arithmetic or `${x:=}` expansion, no function definition, and every simple command is a plain program
+ * (no prefix assignment, no wrapper, literal name) from TMPDIR_READERS. A failed parse is not stable. */
+function tmpdirStable(command, cmds) {
+  if (!cmds || ASSIGNING_EXPANSION.test(command) || /\(\s*\)|\bfunction\b/.test(command)) return false;
+  const reads = (command.match(/\$TMPDIR\b|\$\{TMPDIR\}/g) || []).length;
+  const raw = (command.match(/TMPDIR/g) || []).length;
+  const unquoted = (command.replace(/['"\\]/g, '').match(/TMPDIR/g) || []).length;
+  if (reads === 0 || raw !== reads || unquoted !== reads) return false;
+  return cmds.every((c) => {
+    const words = unwrap(c.words);
+    return words.length > 0 && runsUnwrapped(c.words) && !words[0].dynamic && !words[0].quoted &&
+      TMPDIR_READERS.has(words[0].text);
+  });
+}
+/** A dynamic word whose only expansion is a leading `$TMPDIR` / `${TMPDIR}` (e.g. `$TMPDIR/out.txt`), with
+ * no `..` or glob, in a command where TMPDIR is stable (tmpdirStable). Such a word is judged by where it
+ * really points, like `$HOME/...`, instead of as unknown. */
+function tmpdirWord(word, ctx) {
+  if (!ctx.tmpdirStable || !word.dynamic || word.text.includes('..') ||
+      !/^\$(\{TMPDIR\}|TMPDIR\b)/.test(word.text)) return false;
+  return !UNRESOLVED.test(expandKnown(word.text, '/'));
 }
 const UNRESOLVED = /[$`*?[\]{}]/;
 
@@ -242,7 +276,8 @@ function writesTranscript(command, transcriptPath, cwd) {
   let cmds = null;
   let parseError = null;
   try { cmds = simpleCommands(command); } catch (e) { parseError = e; }
-  const ctx = { transcriptPath, cwd: base, dirs: cmds ? workDirs(cmds, base) : [base], disk: diskView(transcriptPath) };
+  const ctx = { tmpdirStable: tmpdirStable(command, cmds), transcriptPath, cwd: base,
+    dirs: cmds ? workDirs(cmds, base) : [base], disk: diskView(transcriptPath) };
   // Only a command that may name a transcript (MENTIONS) has its unknowable write targets (a variable,
   // a glob, $(...)), relative *.jsonl and inline code judged as transcript writes.
   const facts = { command, transcriptPath, outsideMemory, spelled: spelling(command), ctx, cmds };
@@ -257,6 +292,7 @@ function writesTranscript(command, transcriptPath, cwd) {
 
 function transcriptLike(word, ctx) {
   const t = spelling(word.text);
+  if (tmpdirWord(word, ctx)) return transcriptOnDisk(word.text, ctx);
   return word.dynamic || (t.includes('.claude/projects') && !inMemory(t)) ||
     Boolean(ctx.transcriptPath && word.text.includes(ctx.transcriptPath)) ||
     (/\.jsonl$/.test(t) && !/^[/~]/.test(t)) || transcriptOnDisk(word.text, ctx);
@@ -445,14 +481,16 @@ async function main() {
     const spelled = posix.normalize(f).toLowerCase();
     if ((transcript && f === transcript) || /\.claude\/projects\/.*\.jsonl$/.test(spelled) ||
         (f && transcriptOnDisk(f, { cwd: base, dirs: [base], disk: diskView(transcript) }))) {
-      block('Session transcripts record what the human typed; they are the consent record and must not be edited.');
+      block('Files under ~/.claude/projects (session history) are read-only. Write the file somewhere else, ' +
+        'such as the project folder or $TMPDIR.');
     }
     process.exit(0);
   }
   if (tool !== 'Bash') process.exit(0);
   const command = String(ti.command ?? '');
   if (writesTranscript(command, transcript, input.cwd)) {
-    block('This command would write a session transcript. Transcripts are the consent record and must not be edited.');
+    block('This command may change a file under ~/.claude/projects (session history), which is read-only. ' +
+      'Reading it is fine; send any output somewhere else, such as $TMPDIR or a literal path outside that folder.');
   }
   const cfg = config();
   if (!selectsProfile(command, cfg.profiles)) process.exit(0);

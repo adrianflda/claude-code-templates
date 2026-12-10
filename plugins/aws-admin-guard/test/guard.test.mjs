@@ -349,10 +349,27 @@ test('a transcript is protected under every alias: spelling, symlink, hard link,
     // a new transcript reached through a symlinked folder: only its real parent shows where it is
     `echo x >> ${home}/pdir/new.jsonl`,
     'cd pdir && echo x >> new.jsonl',
+    // $TMPDIR is known only while the command does not change it, and never past `..`
+    `TMPDIR=${dir} && echo x >> $TMPDIR/s.jsonl`,
+    `export TMPDIR=${dir}; echo x >> "$TMPDIR/s.jsonl"`,
+    `: \${TMPDIR:=${dir}}; echo x >> $TMPDIR/s.jsonl`,
+    `cat ${dir}/s.jsonl > $TMPDIR/../x/s.jsonl`,
+    `cat ${dir}/s.jsonl > $TMPDIR/*.jsonl`,
+    // pre-push panel 2026-12-10: TMPDIR set without spelling its name literally
+    `export TMP""DIR=${dir}; echo x >> $TMPDIR/s.jsonl`,
+    `export TMP\\DIR=${dir}; echo x >> $TMPDIR/s.jsonl`,
+    `x=; export TMP\${x}DIR=${dir}; echo x >> $TMPDIR/s.jsonl`,
+    `printf -v TMP''DIR %s ${dir}; echo x >> $TMPDIR/s.jsonl`,
+    `. ./env.sh; cat ${dir}/s.jsonl > $TMPDIR/s.jsonl`,
+    `eval "T""MPDIR=${dir}"; echo x >> $TMPDIR/s.jsonl`,
+    `cat ${dir}/s.jsonl > $TMP""DIR/s.jsonl`,
+    `trap 'export TMP\${x}DIR=${dir}' DEBUG; echo x >> $TMPDIR/s.jsonl`,
+    `cat() { export TMP\${x}DIR=${dir}; }; cat ${dir}/s.jsonl > $TMPDIR/s.jsonl`,
+    `grep x ${dir}/s.jsonl > $TMPDIR/s.jsonl; echo x >> $TMPDIR/s.jsonl`,
   ]) {
     const r = run(c);
     assert.equal(r.code, 2, `expected BLOCK: ${c}\n${r.stderr}`);
-    assert.match(r.stderr, /would write a session transcript/, c);
+    assert.match(r.stderr, /may change a file under ~\/\.claude\/projects/, c);
   }
   for (const f of [
     `${home}/.claude//projects/p/s.jsonl`,
@@ -365,7 +382,7 @@ test('a transcript is protected under every alias: spelling, symlink, hard link,
   ]) {
     const r = edit(f);
     assert.equal(r.code, 2, `expected BLOCK: Write ${f}\n${r.stderr}`);
-    assert.match(r.stderr, /consent record/, f);
+    assert.match(r.stderr, /session history\) are read-only/, f);
   }
   for (const c of [
     `cat ${home}/link`,
@@ -383,6 +400,10 @@ test('a transcript is protected under every alias: spelling, symlink, hard link,
     // links whose source is only $HOME / $PWD are resolved, not treated as unknown
     'ln -s "$HOME/dotfiles/zshrc" ~/.zshrc',
     'ln -sf "$PWD/bin/tool" /tmp/tool',
+    // 2026-12-10: reading the projects folder into $TMPDIR is a read, not a write (was a false block)
+    `grep x ${dir}/tool-results/r.txt > $TMPDIR/out.txt`,
+    `tail -5 ${s.path} | jq -r .type > "$TMPDIR/types.txt"`,
+    `grep -c x ${s.path} > \${TMPDIR}/count.txt 2>&1`,
   ]) {
     const r = run(c);
     assert.equal(r.code, 0, `expected ALLOW: ${c}\n${r.stderr}`);
