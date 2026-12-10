@@ -363,6 +363,9 @@ test('a transcript is protected under every alias: spelling, symlink, hard link,
     `. ./env.sh; cat ${dir}/s.jsonl > $TMPDIR/s.jsonl`,
     `eval "T""MPDIR=${dir}"; echo x >> $TMPDIR/s.jsonl`,
     `cat ${dir}/s.jsonl > $TMP""DIR/s.jsonl`,
+    `trap 'export TMP\${x}DIR=${dir}' DEBUG; echo x >> $TMPDIR/s.jsonl`,
+    `cat() { export TMP\${x}DIR=${dir}; }; cat ${dir}/s.jsonl > $TMPDIR/s.jsonl`,
+    `grep x ${dir}/s.jsonl > $TMPDIR/s.jsonl; echo x >> $TMPDIR/s.jsonl`,
   ]) {
     const r = run(c);
     assert.equal(r.code, 2, `expected BLOCK: ${c}\n${r.stderr}`);

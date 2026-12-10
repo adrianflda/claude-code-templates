@@ -126,25 +126,27 @@ function expandKnown(t, cwd) {
     .replace(/\$(\{PWD\}|PWD\b)/g, cwd)
     .replace(/\$(\{TMPDIR\}|TMPDIR\b)/g, TMP_DIR);
 }
-// Builtins and programs that can set a variable (or run code that does) without spelling its name
-// literally: `export TMP${x}DIR=...`, `declare`, `read`, `printf -v`, `eval`, a sourced file, a shell.
-const SETS_VARIABLES = new Set(['export', 'declare', 'typeset', 'local', 'readonly', 'read', 'printf', 'eval',
-  'source', '.', 'set', 'unset', 'mapfile', 'readarray', 'getopts', 'builtin', 'command', 'exec', 'env', 'let',
-  'bash', 'sh', 'zsh']);
+// The only programs a line may run for its `$TMPDIR` words to be trusted: external readers, which run in
+// their own process and cannot change the shell's TMPDIR. An allowlist, because the shell has many ways to
+// set a variable without spelling its name (export TMP${x}DIR=, printf -v, read, trap, eval, source, a
+// function named like a reader). Left out on purpose: printf, test / [ (a subscript assigns), every builtin.
+const TMPDIR_READERS = new Set(['cat', 'head', 'tail', 'grep', 'egrep', 'fgrep', 'rg', 'jq', 'wc', 'cut', 'tr',
+  'nl', 'column', 'diff', 'cmp', 'comm', 'paste', 'fold', 'tac', 'rev', 'zcat', 'strings', 'od', 'hexdump',
+  'md5', 'md5sum', 'shasum', 'sha256sum', 'cksum', 'stat', 'du', 'ls', 'sort', 'uniq', 'find']);
 /** True when the command cannot change TMPDIR before a `$TMPDIR` word expands: every TMPDIR in the raw
  * text is a plain `$TMPDIR` / `${TMPDIR}` read, quotes or backslashes split no name (`TMP""DIR`), no
- * arithmetic or `${x:=}` expansion, and every simple command is a plain program (no prefix assignment,
- * no wrapper) that is not one of SETS_VARIABLES. A failed parse is not stable. */
+ * arithmetic or `${x:=}` expansion, no function definition, and every simple command is a plain program
+ * (no prefix assignment, no wrapper, literal name) from TMPDIR_READERS. A failed parse is not stable. */
 function tmpdirStable(command, cmds) {
-  if (!cmds || ASSIGNING_EXPANSION.test(command)) return false;
+  if (!cmds || ASSIGNING_EXPANSION.test(command) || /\(\s*\)|\bfunction\b/.test(command)) return false;
   const reads = (command.match(/\$TMPDIR\b|\$\{TMPDIR\}/g) || []).length;
   const raw = (command.match(/TMPDIR/g) || []).length;
   const unquoted = (command.replace(/['"\\]/g, '').match(/TMPDIR/g) || []).length;
   if (reads === 0 || raw !== reads || unquoted !== reads) return false;
   return cmds.every((c) => {
     const words = unwrap(c.words);
-    if (!words.length) return onlyReserved(c.words);
-    return runsUnwrapped(c.words) && !words[0].dynamic && !SETS_VARIABLES.has(basename(words[0].text));
+    return words.length > 0 && runsUnwrapped(c.words) && !words[0].dynamic && !words[0].quoted &&
+      TMPDIR_READERS.has(words[0].text);
   });
 }
 /** A dynamic word whose only expansion is a leading `$TMPDIR` / `${TMPDIR}` (e.g. `$TMPDIR/out.txt`), with
