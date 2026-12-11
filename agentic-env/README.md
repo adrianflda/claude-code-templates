@@ -7,7 +7,8 @@ must never be added.
 
 Two companion files: [`SETUP.md`](SETUP.md) is a runbook Claude Code follows to set up a new
 machine, including the optional pieces the installer leaves out; [`GUIDE.md`](GUIDE.md) says what
-is installed and when to use each piece.
+is installed and when to use each piece. [`BACKLOG.md`](BACKLOG.md) holds the open decisions about
+the toolset, each with what to measure and when to look again.
 
 ## Install
 
