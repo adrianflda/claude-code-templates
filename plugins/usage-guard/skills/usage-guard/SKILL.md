@@ -92,6 +92,10 @@ choose:
   ones and any existing entry that names one; the fix is disabling the plugin
   or, in a plugin the user owns, `disable-model-invocation: true` in the skill.
 - Agent files are only listed. Moving them out of `agents/` is the user's call.
+- Descriptions the model sees that are longer than `--max-desc` characters
+  (default 500) are listed longest first. Each is paid on every request; trim
+  it to what tells the model when to use it. Hidden skills are not listed.
+  Vendored skills (`agent-skills`) are copied verbatim on purpose: leave those.
 
 The hooks (phase 2) need nothing from this step: they are active as soon as the
 plugin is enabled. Knobs are in `README.md`, section "Hook knobs".

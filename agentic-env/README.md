@@ -85,6 +85,8 @@ The pieces are meant not to overlap. The same rule goes in the machine's `~/.cla
 - A subagent that only reads: `researcher`, or another agent with its own tool list. Not
   general-purpose. In the brief: name the model, say "you do not spawn agents", and ask for a
   short report in a fixed format.
+- Work that comes out shallow: raise the effort level before adding instructions. Each new rule
+  is paid on every request.
 ```
 
 An agent whose description says "use proactively" for a task a skill already covers gets spawned

@@ -16,6 +16,11 @@ the skill entirely. Keys are the skill name, prefixed with ``plugin:`` for plugi
 skills. Skills whose file is younger than ``--grace`` days are never suggested,
 nor is any skill named with ``--keep`` (one a CLAUDE.md declares mandatory).
 
+It also lists the descriptions the model sees that are longer than ``--max-desc``
+characters (default 500, a guideline from Anthropic's prompting advice, not a
+Claude Code limit): each one is paid on every request, so a long one is the first
+to trim. Hidden skills are left out, their description is not loaded.
+
     python3 -I prompt_audit.py --days 30
     python3 -I prompt_audit.py --days 30 --json
     python3 -I prompt_audit.py --apply [--mode off] [--keep epistemic-discipline]
@@ -72,7 +77,7 @@ def add_item(items, kind, name, path, scope):
         born = 0
     items.append({"kind": kind, "name": name, "path": path, "scope": scope, "born": born,
                   "hidden": hidden_from_model(path),
-                  "tokens": max(len(desc) // 4, 25), "desc": desc[:80].replace("\n", " ")})
+                  "tokens": max(len(desc) // 4, 25), "chars": len(desc), "desc": desc[:80].replace("\n", " ")})
 
 
 def inventory(settings, cwd):
@@ -163,7 +168,10 @@ def uses_for(item, counts):
     return n
 
 
-def audit(settings, cwd, root, days, mode="user-invocable-only", grace=7, now=None, keep=()):
+MAX_DESC = 500
+
+
+def audit(settings, cwd, root, days, mode="user-invocable-only", grace=7, now=None, keep=(), max_desc=MAX_DESC):
     keep = set(keep or ())
     items = inventory(settings, cwd)
     counts, files = usage(root, days)
@@ -188,6 +196,10 @@ def audit(settings, cwd, root, days, mode="user-invocable-only", grace=7, now=No
             "suggested_skill_overrides": suggested,
             "unused_plugin_skills": sorted(it["name"] for it in idle if it["plugin"]),
             "inert_overrides": sorted(k for k in overrides if k in plugin_skills),
+            "max_desc": max_desc,
+            "long_descriptions": [{"name": it["name"], "kind": it["kind"], "chars": it["chars"], "path": it["path"]}
+                                  for it in sorted(items, key=lambda r: -r["chars"])
+                                  if not it["off"] and it["chars"] > max_desc],
             "loaded_tokens": sum(it["tokens"] for it in items if not it["off"]),
             "unused_tokens": sum(it["tokens"] for it in items if it["uses"] == 0 and not it["off"])}
 
@@ -224,6 +236,11 @@ def print_report(res):
               " in /plugin or, in a plugin you own, set `disable-model-invocation: true` in the skill's frontmatter:")
         for name in res["unused_plugin_skills"]:
             print(f"  {name}")
+    if res["long_descriptions"]:
+        print(f"\ndescriptions the model sees that are longer than {res['max_desc']} characters"
+              f" ({len(res['long_descriptions'])}); trim them to what decides when to use it:")
+        for it in res["long_descriptions"]:
+            print(f"  {it['chars']:>5}  {it['kind']:<5}  {it['name']}  {it['path']}")
     if res["inert_overrides"]:
         print(f"\nskillOverrides entries that do nothing ({len(res['inert_overrides'])}, they name plugin skills); remove them from settings.json:")
         for name in res["inert_overrides"]:
@@ -250,11 +267,14 @@ def main(argv=None):
     ap.add_argument("--apply", action="store_true", help="merge the suggested skillOverrides into settings.json (backup kept)")
     ap.add_argument("--keep", action="append", default=[], metavar="NAME",
                     help="never suggest this skill (repeatable; a plugin skill by its full or bare name)")
+    ap.add_argument("--max-desc", type=int, default=MAX_DESC, metavar="CHARS",
+                    help=f"list visible descriptions longer than this (default {MAX_DESC})")
     args = ap.parse_args(argv)
     settings_path = os.path.join(cc.config_dir(), "settings.json")
     # --apply writes settings.json back: a broken file must stop here, never be replaced by the merge
     settings = cc.read_json(settings_path, {}, strict=args.apply) or {}
-    res = audit(settings, args.cwd, args.root, args.days, mode=args.mode, grace=args.grace, keep=args.keep)
+    res = audit(settings, args.cwd, args.root, args.days, mode=args.mode, grace=args.grace, keep=args.keep,
+                max_desc=args.max_desc)
     if args.json:
         print(json.dumps(res, indent=2))
     else:
