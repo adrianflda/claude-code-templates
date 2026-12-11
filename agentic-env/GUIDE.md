@@ -77,8 +77,9 @@ When a guard blocks, the message says which rule and why. Fix the cause; a bypas
 - One orchestrator: `quality-kernel`. Do not add another framework that plans and spawns.
 - Do not run a second review before a push: the push runs one.
 - A read-only question for an agent goes to `researcher`, not to a general-purpose agent.
+- Shallow work: raise the effort level before adding rules.
 
-These four are the "Which tool for which job" block in [`README.md`](README.md); they belong in
+These are the "Which tool for which job" block in [`README.md`](README.md); they belong in
 the machine's global `CLAUDE.md`.
 
 ## Keeping it current

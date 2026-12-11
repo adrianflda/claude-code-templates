@@ -149,6 +149,21 @@ class PromptAuditTest(unittest.TestCase):
         self.assertTrue(by["qk:idle-plugin-skill"]["off"])
         self.assertEqual(res["unused_plugin_skills"], [])
 
+    def test_long_descriptions_lists_only_what_the_model_sees(self):
+        plug = os.path.join(self.tmp, "plug")
+        long_desc = "y" * 501
+        write(os.path.join(self.cfg, "skills", "wordy", "SKILL.md"), f"---\nname: wordy\ndescription: {long_desc}\n---\n")
+        write(os.path.join(self.cfg, "skills", "edge", "SKILL.md"), f"---\nname: edge\ndescription: {'z' * 500}\n---\n")
+        write(os.path.join(plug, "skills", "hidden-wordy", "SKILL.md"),
+              f"---\nname: hidden-wordy\ndescription: {long_desc}\ndisable-model-invocation: true\n---\n")
+        res = self.run_audit()
+        self.assertEqual([(it["name"], it["chars"]) for it in res["long_descriptions"]], [("wordy", 501)])
+        self.assertEqual([it["name"] for it in self.run_audit(max_desc=499)["long_descriptions"]], ["wordy", "edge"])
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.pa.print_report(res)
+        self.assertIn("longer than 500 characters (1)", buf.getvalue())
+
     def test_keep_excludes_names_from_suggestions(self):
         res = self.run_audit(keep=["idle-skill", "idle-plugin-skill"])
         self.assertEqual(set(res["suggested_skill_overrides"]), {"idle-cmd"})

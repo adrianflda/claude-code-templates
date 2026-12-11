@@ -16,7 +16,7 @@ grown to 800k tokens. This plugin does the measuring first and the stopping next
 | `scripts/doctor.py` | Read-only lint of `settings.json`, enabled plugins, agents, skills, CLAUDE.md, claude-mem, the pre-push-review git hook and (inside a session) the live environment against `settings.env`. One PASS / WARN / INFO line per check with the fix |
 | `scripts/statusline.py` | Status line with context %, 5-hour and 7-day limits, reset countdown and burn pace. Four styles |
 | `scripts/apply.py` | Phase 0 baseline applier: dry run by default, `--apply` writes with backups, idempotent. `--keep-agent-pins` leaves pinned agents on their model (no FORCE) and records them in `USAGE_GUARD_ACCEPTED_PINS` |
-| `scripts/prompt_audit.py` | Prompt audit: every agent and skill loaded into the system prompt with its invocation count over the last 30 days (Skill tool, Agent tool, typed `/commands`), unused agent files, and a `skillOverrides` block; `--apply` merges it with a backup; `--keep NAME` protects a skill a CLAUDE.md declares mandatory |
+| `scripts/prompt_audit.py` | Prompt audit: every agent and skill loaded into the system prompt with its invocation count over the last 30 days (Skill tool, Agent tool, typed `/commands`), unused agent files, and a `skillOverrides` block; `--apply` merges it with a backup; `--keep NAME` protects a skill a CLAUDE.md declares mandatory; lists visible descriptions longer than `--max-desc` characters (default 500) |
 | `scripts/claude_mem.py` | claude-mem observer: `status` (provider, model, auth, pause state, worker), `pause` / `resume` (the hooks skip every project, in running sessions too; reversible), `provider claude\|gemini\|openrouter [--model]` (refuses while the provider's key is empty; never handles keys; restarts the worker) |
 | `scripts/claude_config.py` | Shared helpers, not a command: config dir resolved at call time, JSON written with a backup, enabled plugin dirs, agent frontmatter and costly pins |
 | `hooks/context_watchdog.py` | `PreToolUse` + `UserPromptSubmit`: warns from 250k context, denies tools and blocks prompts from 400k (subagents: 150k / 300k, so they return their report instead of looping) |
@@ -175,7 +175,7 @@ Phases 0 to 4 are done; 0.5.0 added the doctor checks for pre-push-review and
 session env drift, accepted agent pins (`apply.py --keep-agent-pins`),
 `prompt_audit.py --keep` and the sidecar-first claude-mem pause; 0.5.1 counts
 the spawn budget over a sliding window and asks instead of refusing; 0.5.2 stops
-the audit from writing `skillOverrides` entries for plugin skills, which do nothing; 0.6.0 adds the per agent type table to the report. Next candidate,
+the audit from writing `skillOverrides` entries for plugin skills, which do nothing; 0.6.0 adds the per agent type table to the report; 0.7.0 lists the visible descriptions longer than 500 characters in the prompt audit. Next candidate,
 measured first: a weekly digest of `report.py`.
 
 ## Tests
