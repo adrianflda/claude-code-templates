@@ -154,6 +154,14 @@ model call less per push, nothing that blocked lost. Old run-log rows keep their
 Each reviewer ingests the repo's own guidance (`CLAUDE.md` / `.github/copilot-instructions.md`
 / `AGENTS.md` / `.cursorrules`), so the generic panel auto-adapts per project.
 
+**Known non-issues.** A `REVIEW.md` at the root of the base branch lists patterns the
+maintainers have decided are not defects in this repository (for example "a `console.log` in
+`scripts/` is fine"). The reviewers are told not to report them. It is read with
+`git show <base>:REVIEW.md` (the base the ticket review uses; `HEAD` for `--staged`), never from
+the working tree, so a change under review cannot write its own excuses: an edit to `REVIEW.md`
+takes effect once it is merged. At most 4000 characters are read, the list never excuses a
+critical defect, and the run log records the ref it came from (`nonIssues`, `null` when none).
+
 Then **one verifier** tries to refute what they reported before anything blocks (see
 [The verifier](#the-verifier)).
 
@@ -258,7 +266,10 @@ agent (`scripts/verify.mjs`) that **reads the repository** and answers one verdi
 A claim the verifier never judged (it failed, timed out, or the claim was not sent) is `not
 verified` and counts as reported. So a critical is never dropped: a refuted critical (or high,
 when that blocks) stays in the list with the verifier's reason; a refuted `medium` or `low` is
-folded under the list as "Refuted by the verifier (not counted)". The verifier gets the claim
+hidden behind one line, "Refuted by the verifier (not counted): N, hidden". Its text and the
+verifier's reason are kept in the run log (`verifier.folded`) and in a collapsed `<details>`
+block of the PR comment; `AI_REVIEW_SHOW_REFUTED=1` lists them on screen again. Forty-five days of
+the run log had 669 of 3011 claims refuted, so this is about a fifth of what was shown. The verifier gets the claim
 (where, what, claimed severity) and the diff, not the reviewer's suggestion, so it has to
 establish the facts from the code rather than agree with an argument. The run log records what
 it was sent, each verdict, what it refuted at the blocking severity, and what it added in time
@@ -370,7 +381,8 @@ de-duplicated totals, the outcome (`passed`, `blocked`, `not-reviewed`, `nothing
 `skipped`), where the ticket came from (`ticketSource`: `issues`, `pr`, `branch-name`, `file`,
 `none`), the ticket table (`ticketFit`: base, commits, rows by status, confirmed and refuted
 contradictions), the verifier (`verifier`: model, claims sent, verdicts, what it refuted at the
-blocking severity, its calls, cost and time; `null` when nothing was sent), model calls, token
+blocking severity, the refuted findings hidden from the screen (`folded`), its calls, cost and
+time; `null` when nothing was sent), where the known non-issues came from (`nonIssues`), model calls, token
 usage, cost in USD and wall time. The panel writes the row when it
 finishes; the git runner writes one only when the panel never got to finish (blocked by the
 quality gate, or a panel that could not start, was killed or timed out). A `git push --no-verify`
@@ -406,6 +418,7 @@ read-only home never fails a review.
 | `AI_REVIEW_QUICK_LINES` | `60` | a push with at most this many changed lines gets the quick panel (`security`, `correctness`, `reliability`, `ticket`); `0` = always the whole panel |
 | `AI_REVIEW_VERIFY` | `1` | `0` = no verifier: every finding counts as reported |
 | `AI_REVIEW_VERIFIER_MODEL` | `AI_REVIEW_MODEL` | model for the verifier |
+| `AI_REVIEW_SHOW_REFUTED` | `0` | `1` = list the refuted findings below the blocking severity on screen, under the list, instead of only their count |
 | `AI_REVIEW_SETTING_SOURCES` | none | `user` = the agents load the user settings of the active Claude profile. Set it when that profile authenticates with an API key kept in its settings (`apiKeyHelper` or `env`); without it every agent fails with "Not logged in". Only `user` is accepted: project and local settings come from the reviewed repository |
 
 `PREPUSH_REVIEW_SKIP` and `AI_REVIEW_SKIP` no longer skip a push: the gate removes them, and the
