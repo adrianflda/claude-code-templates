@@ -88,6 +88,7 @@ import { homedir } from 'os';
 import { packDiff, MAX_DIFF_LINES, MAX_DIFF_BYTES, MAX_FILE_BYTES, MAX_LINE_CHARS } from './diff-budget.mjs';
 import { addUsage, emptyCounts, recordRun, usageOf } from './run-log.mjs';
 import { ROLES, selectRoles } from './roles.mjs';
+import { loadNonIssues } from './non-issues.mjs';
 import { BATCH_SIZE, VERIFIER_ROLE, VERIFIER_TOOLS, applyVerdicts, batches, buildVerifierPrompt, isRefuted, repoFileChecker, selectClaims, verifierSettings } from './verify.mjs';
 
 // Lines alone do not bound the prompt: one regenerated catalog line can be megabytes, and a
@@ -274,23 +275,6 @@ function loadProjectContext() {
     if (existsSync(full)) return readFileSync(full, 'utf-8').slice(0, 6000);
   }
   return '';
-}
-
-export const NON_ISSUES_MAX = 4000;
-
-/**
- * The repository's known non-issues: REVIEW.md as committed on the base branch, never the working
- * tree, so a change under review cannot write its own excuses. '' when there is no base or no file.
- */
-function loadNonIssues(ref) {
-  if (!ref || !REF_NAME.test(ref)) return '';
-  try {
-    return execFileSync('git', ['show', `${ref}:REVIEW.md`], { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim()
-      .slice(0, NON_ISSUES_MAX);
-  } catch {
-    return '';
-  }
 }
 
 /** JSON from a CLI's output, or null. */

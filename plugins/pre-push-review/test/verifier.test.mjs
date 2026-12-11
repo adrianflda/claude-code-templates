@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { aggregate, render } from '../scripts/stats.mjs';
 import { MAX_CLAIMS, applyVerdicts, buildVerifierPrompt, citesRepoFile, repoFileChecker, selectClaims } from '../scripts/verify.mjs';
 import { SCRIPTS, executable, git, makeRepo, runNode, tempDir, write } from './helpers.mjs';
+import { NON_ISSUES_MAX } from '../scripts/non-issues.mjs';
 
 const PANEL = join(SCRIPTS, 'ai-review-panel.mjs');
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'prodmgt-76.md');
@@ -399,7 +400,18 @@ test('the PR comment folds a refuted medium into a collapsed block', () => {
     { args: ['--pr', '7'], repo, env: { PATH: gh.path } },
   );
   assert.equal(r.code, 0, r.stdout + r.stderr);
-  assert.match(gh.posted(), /<details><summary>Refuted by the verifier, not counted \(1\)<\/summary>\n\n- \*\*\[MEDIUM\]\*\* `src\/auth\.js:1` — no rate limit on check[\s\S]*<\/details>/);
+  const posted = gh.posted();
+  assert.match(posted, /<details><summary>Refuted by the verifier, not counted \(1\)<\/summary>\n\n- \*\*\[MEDIUM\]\*\* `src\/auth\.js:1` — no rate limit on check/);
+  assert.equal(posted.split('no rate limit on check').length - 1, 1, 'listed once, inside the block');
+  assert.ok(posted.indexOf('no rate limit on check') > posted.indexOf('<details>'));
+
+  const critical = review(
+    { findings: [FINDING.critical], verdicts: [{ id: 'F1', verdict: 'refuted', reason: 'hashed first', evidence: 'src/auth.js:1' }] },
+    { args: ['--pr', '7'], repo, env: { PATH: gh.path } },
+  );
+  assert.equal(critical.code, 0, critical.stdout + critical.stderr);
+  assert.match(gh.posted(), /^- \*\*\[CRITICAL\]\*\* `src\/auth\.js:3`/m, 'a refuted critical stays in the main list');
+  assert.doesNotMatch(gh.posted(), /<details>/);
 });
 
 test('known non-issues come from REVIEW.md on the base branch, never from the branch under review', () => {
@@ -420,6 +432,31 @@ test('known non-issues come from REVIEW.md on the base branch, never from the br
   assert.doesNotMatch(none.claude.reviewerCalls()[0].prompt, /Known non-issues/);
   assert.equal(none.rows[0].nonIssues, null);
   assert.doesNotMatch(none.stderr, /fatal/, 'a missing REVIEW.md prints nothing');
+});
+
+test('REVIEW.md is cut at NON_ISSUES_MAX characters', () => {
+  const head = 'k'.repeat(NON_ISSUES_MAX);
+  const repo = makeRepo('nonissues-cap', { 'src/auth.js': 'export const a = 1;\n', 'REVIEW.md': `${head}TAIL-PAST-THE-CAP\n` });
+  git(repo, 'checkout', '-q', '-b', 'feature');
+  write(repo, { 'src/auth.js': 'export const a = 2;\n' });
+  git(repo, 'commit', '-q', '-am', 'feat: change');
+  const r = review({ findings: [] }, { repo });
+  const prompt = r.claude.reviewerCalls()[0].prompt;
+  assert.ok(prompt.includes(head));
+  assert.doesNotMatch(prompt, /TAIL-PAST-THE-CAP/);
+});
+
+test('--staged reads REVIEW.md from HEAD, not from the index or the working tree', () => {
+  const repo = makeRepo('nonissues-staged', { 'src/auth.js': 'export const a = 1;\n', 'REVIEW.md': '- committed non-issue\n' });
+  write(repo, { 'src/auth.js': 'export const a = 2;\n', 'REVIEW.md': '- staged excuse\n' });
+  git(repo, 'add', '-A');
+  const r = review({ findings: [] }, { repo, args: ['--staged'] });
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  const prompt = r.claude.reviewerCalls()[0].prompt;
+  const section = prompt.slice(prompt.indexOf('## Known non-issues'), prompt.indexOf('## Output'));
+  assert.match(section, /REVIEW\.md on HEAD[\s\S]*committed non-issue/);
+  assert.doesNotMatch(section, /staged excuse/);
+  assert.equal(r.rows[0].nonIssues, 'HEAD');
 });
 
 test('selectClaims: ticket claims first, then findings at medium and above, at most MAX_CLAIMS', () => {
