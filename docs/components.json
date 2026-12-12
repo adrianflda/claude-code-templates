@@ -49965,8 +49965,8 @@
       "language": "javascript-typescript",
       "description": "Angular-App with Javascript-Typescript",
       "files": [
-        ".claude/commands/components.md",
-        ".claude/commands/services.md"
+        ".claude/commands/services.md",
+        ".claude/commands/components.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=angular-app --yes",
       "downloads": 0
@@ -49979,11 +49979,11 @@
       "category": "languages",
       "description": "Common project template",
       "files": [
-        ".mcp.json",
         "CLAUDE.md",
-        "README.md",
+        ".mcp.json",
+        ".claude/commands/project-setup.md",
         ".claude/commands/git-workflow.md",
-        ".claude/commands/project-setup.md"
+        "README.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=common --yes",
       "downloads": 0
@@ -49998,9 +49998,9 @@
       "description": "Django-App with Python",
       "files": [
         "CLAUDE.md",
+        ".claude/commands/admin.md",
         ".claude/commands/django-model.md",
-        ".claude/commands/views.md",
-        ".claude/commands/admin.md"
+        ".claude/commands/views.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=django-app --yes",
       "downloads": 0
@@ -50015,11 +50015,11 @@
       "description": "Fastapi-App with Python",
       "files": [
         "CLAUDE.md",
-        ".claude/commands/deployment.md",
-        ".claude/commands/database.md",
-        ".claude/commands/testing.md",
         ".claude/commands/api-endpoints.md",
-        ".claude/commands/auth.md"
+        ".claude/commands/database.md",
+        ".claude/commands/deployment.md",
+        ".claude/commands/auth.md",
+        ".claude/commands/testing.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=fastapi-app --yes",
       "downloads": 0
@@ -50034,12 +50034,12 @@
       "description": "Flask-App with Python",
       "files": [
         "CLAUDE.md",
-        ".claude/commands/blueprint.md",
-        ".claude/commands/deployment.md",
         ".claude/commands/database.md",
+        ".claude/commands/deployment.md",
+        ".claude/commands/blueprint.md",
         ".claude/commands/testing.md",
-        ".claude/commands/flask-route.md",
-        ".claude/commands/app-factory.md"
+        ".claude/commands/app-factory.md",
+        ".claude/commands/flask-route.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=flask-app --yes",
       "downloads": 0
@@ -50066,17 +50066,17 @@
       "category": "languages",
       "description": "Javascript-Typescript project template",
       "files": [
-        ".mcp.json",
         "CLAUDE.md",
-        "README.md",
+        ".mcp.json",
         ".claude/settings.json",
-        ".claude/commands/lint.md",
-        ".claude/commands/npm-scripts.md",
+        ".claude/commands/api-endpoint.md",
         ".claude/commands/refactor.md",
         ".claude/commands/typescript-migrate.md",
-        ".claude/commands/api-endpoint.md",
         ".claude/commands/debug.md",
-        ".claude/commands/test.md"
+        ".claude/commands/lint.md",
+        ".claude/commands/npm-scripts.md",
+        ".claude/commands/test.md",
+        "README.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=javascript-typescript --yes",
       "downloads": 0
@@ -50091,10 +50091,10 @@
       "description": "Node-Api with Javascript-Typescript",
       "files": [
         "CLAUDE.md",
-        ".claude/commands/database.md",
         ".claude/commands/api-endpoint.md",
-        ".claude/commands/middleware.md",
-        ".claude/commands/route.md"
+        ".claude/commands/database.md",
+        ".claude/commands/route.md",
+        ".claude/commands/middleware.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=node-api --yes",
       "downloads": 0
@@ -50107,8 +50107,8 @@
       "category": "languages",
       "description": "Python project template",
       "files": [
-        ".mcp.json",
         "CLAUDE.md",
+        ".mcp.json",
         ".claude/settings.json",
         ".claude/commands/lint.md",
         ".claude/commands/test.md"
@@ -50156,8 +50156,8 @@
       "category": "languages",
       "description": "Ruby project template",
       "files": [
-        ".mcp.json",
         "CLAUDE.md",
+        ".mcp.json",
         ".claude/settings.json",
         ".claude/commands/model.md",
         ".claude/commands/test.md"
@@ -50188,8 +50188,8 @@
       "language": "javascript-typescript",
       "description": "Vue-App with Javascript-Typescript",
       "files": [
-        ".claude/commands/components.md",
-        ".claude/commands/composables.md"
+        ".claude/commands/composables.md",
+        ".claude/commands/components.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=vue-app --yes",
       "downloads": 0
@@ -50350,7 +50350,7 @@
       "id": "pre-push-review",
       "type": "plugin",
       "description": "Fires an expert panel of code reviewers before every git push and blocks the push on critical findings; small pushes get a quick panel of the blocking reviewers. Portable, versioned — no per-machine hand-wiring.",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "keywords": [
         "code-review",
         "pre-push",
@@ -50429,7 +50429,7 @@
       "id": "usage-guard",
       "type": "plugin",
       "description": "Keeps a Claude Code subscription inside its weekly limit: a price-weighted usage report from the local transcripts (by kind, model, session, subagent), a read-only configuration doctor that flags plan-draining settings, and a status line with four styles showing the 5-hour and 7-day limits and the burn pace. Hooks cap context per call (main and subagents) and subagent spawns per session. A prompt audit lists unused skills and agents with a skillOverrides block. claude-mem can be paused, resumed and moved to another provider.",
-      "version": "0.6.2",
+      "version": "0.7.0",
       "keywords": [
         "usage",
         "tokens",
@@ -50463,7 +50463,7 @@
         "name": "pre-push-review",
         "source": "./plugins/pre-push-review",
         "description": "Fires an expert panel of code reviewers before every git push and blocks the push on critical findings; small pushes get a quick panel of the blocking reviewers. Portable, versioned — no per-machine hand-wiring.",
-        "version": "1.9.0",
+        "version": "1.10.0",
         "category": "quality-gates",
         "keywords": [
           "code-review",
@@ -50529,7 +50529,7 @@
         "name": "usage-guard",
         "source": "./plugins/usage-guard",
         "description": "Keeps a Claude Code subscription inside its weekly limit: a price-weighted usage report from the local transcripts (by kind, model, session, subagent), a read-only configuration doctor that flags plan-draining settings, and a status line with four styles showing the 5-hour and 7-day limits and the burn pace. Hooks cap context per call (main and subagents) and subagent spawns per session. A prompt audit lists unused skills and agents with a skillOverrides block. claude-mem can be paused, resumed and moved to another provider.",
-        "version": "0.6.2",
+        "version": "0.7.0",
         "category": "productivity",
         "keywords": [
           "usage",
