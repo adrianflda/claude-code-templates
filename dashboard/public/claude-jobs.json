@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-12T03:10:56.757976+00:00",
-  "totalJobs": 119,
+  "lastUpdated": "2026-12-13T03:12:07.124000+00:00",
+  "totalJobs": 118,
   "sources": [
     "Anthropic",
     "HackerNews",
@@ -8,6 +8,39 @@
     "WeWorkRemotely"
   ],
   "jobs": [
+    {
+      "id": "rok-remote-sr-revenue-management-services-advisor-model-n-1138889",
+      "company": "Model N",
+      "position": "Sr. Revenue Management Services Advisor",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Build What Matters At Model N At Model N, we help life sciences companies solve complex revenue challenges so they can operate smarter and bring important innovations to market faster. We are looking for people who like practical problem solving, cross-functional work, and seeing the impact of what...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-sr-revenue-management-services-advisor-model-n-1138889",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-sr-revenue-management-services-advisor-model-n-1138889",
+      "postedAt": "2026-12-12T01:00:08+00:00",
+      "tags": [
+        "Rust",
+        "Copilot"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-advertising-content-intern-benzinga-1138882",
+      "company": "Benzinga",
+      "position": "Advertising Content Intern",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Overview The Advertising Content Intern will support the day-to-day execution and optimization of Benzinga's advertising content portfolio, partner landing pages, editorial syndication and performance reporting. This role will work closely with the Managing Editor of Advertising Content to develop...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-advertising-content-intern-benzinga-1138882",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-advertising-content-intern-benzinga-1138882",
+      "postedAt": "2026-12-11T20:20:07+00:00",
+      "tags": [],
+      "companyIcon": ""
+    },
     {
       "id": "anth-5508496008",
       "company": "Anthropic",
@@ -377,74 +410,6 @@
       "postedAt": "2026-12-08T12:20:07+00:00",
       "tags": [
         "Cursor"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-staff-software-engineer-l4-twilio-1138740",
-      "company": "Twilio",
-      "position": "Staff, Software Engineer (L4)",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Who we are At Twilio, we’re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to hundreds of thousands of businesses and empower millions of developers worldwide to craft personalized customer experiences. Our dedication to remote-first work ,...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-staff-software-engineer-l4-twilio-1138740",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-staff-software-engineer-l4-twilio-1138740",
-      "postedAt": "2026-12-08T02:20:12+00:00",
-      "tags": [
-        "React",
-        "TypeScript",
-        "JavaScript",
-        "AWS",
-        "Claude Code",
-        "Cursor",
-        "Copilot"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-full-stack-java-engineer-miratech-1138728",
-      "company": "Miratech",
-      "position": "Full Stack Java Engineer",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Company Description Miratech helps visionaries change the world. We are a global IT services and consulting company that brings together enterprise and start-up innovation. Today, we support digital transformation for some of the world's largest enterprises. By partnering with both large and small...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-full-stack-java-engineer-miratech-1138728",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-full-stack-java-engineer-miratech-1138728",
-      "postedAt": "2026-12-07T19:20:08+00:00",
-      "tags": [
-        "React",
-        "TypeScript",
-        "Node.js",
-        "PostgreSQL",
-        "AWS",
-        "Kubernetes",
-        "Copilot",
-        "Java",
-        "Angular"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-customer-success-manager-strategic-accounts-ecp-1138724",
-      "company": "ECP",
-      "position": "Customer Success Manager, Strategic Accounts",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "ECP is a market-leading SaaS solution that enables senior living communities to better care for their residents. ECP is used in over 8,500 communities around the world. We're looking to further expand by increasing the number of customers that use our software and increasing the scope of how we...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-customer-success-manager-strategic-accounts-ecp-1138724",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-customer-success-manager-strategic-accounts-ecp-1138724",
-      "postedAt": "2026-12-07T18:00:12+00:00",
-      "tags": [
-        "Rust",
-        "AWS",
-        "Copilot",
-        "Swift"
       ],
       "companyIcon": ""
     },
