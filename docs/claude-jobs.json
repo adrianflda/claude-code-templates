@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-13T03:12:07.124000+00:00",
-  "totalJobs": 118,
+  "lastUpdated": "2026-12-14T03:12:54.347159+00:00",
+  "totalJobs": 117,
   "sources": [
     "Anthropic",
     "HackerNews",
@@ -8,6 +8,44 @@
     "WeWorkRemotely"
   ],
   "jobs": [
+    {
+      "id": "rok-remote-senior-technical-program-manager-cdp-coinbase-for-agents-coinbase-1138903",
+      "company": "Coinbase",
+      "position": "Senior Technical Program Manager, CDP & Coinbase for Agents",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Ready to do the most impactful work of your career? Coinbase is building the future of finance for people, institutions and their agents, with one place to trade crypto, equities, derivatives and prediction markets, use stablecoins, and connect AI agents with clear controls. The bar is high and the...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-technical-program-manager-cdp-coinbase-for-agents-coinbase-1138903",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-technical-program-manager-cdp-coinbase-for-agents-coinbase-1138903",
+      "postedAt": "2026-12-13T00:20:08+00:00",
+      "tags": [
+        "AWS",
+        "Claude Code",
+        "Cursor"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-senior-technical-program-manager-onboarding-growth-yield-coinbase-1138902",
+      "company": "Coinbase",
+      "position": "Senior Technical Program Manager, Onboarding, Growth & Yield",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Ready to do the most impactful work of your career? Coinbase is building the future of finance for people, institutions and their agents, with one place to trade crypto, equities, derivatives and prediction markets, use stablecoins, and connect AI agents with clear controls. The bar is high and the...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-technical-program-manager-onboarding-growth-yield-coinbase-1138902",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-technical-program-manager-onboarding-growth-yield-coinbase-1138902",
+      "postedAt": "2026-12-13T00:00:09+00:00",
+      "tags": [
+        "AWS",
+        "Claude Code",
+        "Cursor"
+      ],
+      "companyIcon": ""
+    },
     {
       "id": "rok-remote-sr-revenue-management-services-advisor-model-n-1138889",
       "company": "Model N",
@@ -337,24 +375,6 @@
       "companyIcon": "https://www.anthropic.com/favicon.ico"
     },
     {
-      "id": "rok-remote-marketing-demand-generation-manager-europe-loadsmart-1138768",
-      "company": "Loadsmart",
-      "position": "Marketing Demand Generation Manager, Europe",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "ARE YOU INTERESTED IN JOINING AN INNOVATIVE LOGISTICS TECHNOLOGY COMPANY? Loadsmart is a growth-stage technology company valued at over $1 billion (a true Tech Unicorn)! We are a collection of industry veterans and user-centered engineers using innovative technology to fearlessly reinvent the...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-marketing-demand-generation-manager-europe-loadsmart-1138768",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-marketing-demand-generation-manager-europe-loadsmart-1138768",
-      "postedAt": "2026-12-08T13:40:10+00:00",
-      "tags": [
-        "Go",
-        "AWS"
-      ],
-      "companyIcon": ""
-    },
-    {
       "id": "anth-5447795008",
       "company": "Anthropic",
       "position": "Mechanical Engineer",
@@ -393,23 +413,6 @@
         "Supabase",
         "Claude Code",
         "React Native"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-product-manager-healthcare-platforms-integrations-experian-1138767",
-      "company": "Experian",
-      "position": "Product Manager, Healthcare Platforms & Integrations",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Company Description Experian is a global data and technology company, powering opportunities for people and businesses around the world. We operate across a range of markets, from financial services to healthcare, automotive, agribusiness, insurance, and many more. Experian invests in people and...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-product-manager-healthcare-platforms-integrations-experian-1138767",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-product-manager-healthcare-platforms-integrations-experian-1138767",
-      "postedAt": "2026-12-08T12:20:07+00:00",
-      "tags": [
-        "Cursor"
       ],
       "companyIcon": ""
     },
@@ -829,24 +832,6 @@
         "Anthropic"
       ],
       "companyIcon": "https://www.anthropic.com/favicon.ico"
-    },
-    {
-      "id": "wwr-crazy-maple-studio-ai-assisted-story-writer-1099-contract?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-      "company": "Crazy Maple Studio",
-      "position": "AI-Assisted Story Writer (1099 Contract)",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Headquarters: Culver City, California, United States URL: https://jobs.workable.com/company/kZSiaRVHB45MDzQ7znFJSV/jobs-at-crazy-maple-studio Crazy Maple Studio is a fast-growing company based in the Bay Area and Los Angeles, focusing on mobile gaming, reading, and streaming. We are proud to have a...",
-      "applyUrl": "https://weworkremotely.com/remote-jobs/crazy-maple-studio-ai-assisted-story-writer-1099-contract?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-      "source": "WeWorkRemotely",
-      "sourceUrl": "https://weworkremotely.com/remote-jobs/crazy-maple-studio-ai-assisted-story-writer-1099-contract?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-      "postedAt": "2026-11-13T15:58:18+00:00",
-      "tags": [
-        "Rust",
-        "AWS"
-      ],
-      "companyIcon": ""
     },
     {
       "id": "anth-5473198008",
