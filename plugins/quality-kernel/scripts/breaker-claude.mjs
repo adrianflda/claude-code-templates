@@ -157,9 +157,17 @@ function parseArgs(argv) {
   return args;
 }
 
+// Exit only once stdout has drained: process.exit() right after write() drops whatever a pipe has
+// not taken yet, so a verdict over one pipe buffer (64 KiB) reached the reader cut and unparseable.
+function emit(obj, code) {
+  process.stdout.write(JSON.stringify(obj) + "\n", () => process.exit(code));
+}
+
+// fail() must stop main() at the call site; Halt unwinds it without a second verdict.
+class Halt extends Error {}
 function fail(reason) {
-  process.stdout.write(JSON.stringify({ verdict: "BREAKER_INDETERMINATE", reason }) + "\n");
-  process.exit(2);
+  emit({ verdict: "BREAKER_INDETERMINATE", reason }, 2);
+  throw new Halt(reason);
 }
 
 async function main() {
@@ -192,11 +200,13 @@ async function main() {
   const out = parsed.error
     ? { verdict: "INSTRUMENT-BROKEN", reason: parsed.error, executed: 0, vectors: [] }
     : await runVectors({ vectors: parsed.vectors, blind: input, config });
-  process.stdout.write(JSON.stringify(out) + "\n");
-  process.exit(0);
+  emit(out, 0);
 }
 
 if (isMain(import.meta.url)) {
   // Any throw (unreadable prompt, an instrument crash) is could-not-run (exit 2), never a verdict.
-  main().catch((err) => fail(`breaker crashed: ${err && err.message ? err.message : err}`));
+  main().catch((err) => {
+    if (err instanceof Halt) return; // fail() already wrote its verdict and is exiting
+    emit({ verdict: "BREAKER_INDETERMINATE", reason: `breaker crashed: ${err && err.message ? err.message : err}` }, 2);
+  });
 }

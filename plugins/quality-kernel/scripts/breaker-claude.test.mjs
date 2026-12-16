@@ -24,7 +24,8 @@ before(async () => {
     if (req.method === "POST" && req.url === "/reset") count = 0;
     if (req.method === "POST" && req.url === "/inc") count += 1;
     res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ count }));
+    // GET /big: a large body, so a full verdict exceeds one 64 KiB pipe buffer.
+    res.end(JSON.stringify(req.url === "/big" ? { count, pad: "x".repeat(8000) } : { count }));
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -184,6 +185,19 @@ test("CLI: the verdict comes from executing the vectors, never from the model's 
   });
   await withStub(fenced([vector(1, 1), vector(1, 1), vector(1, 1)]), async ({ stub }) => {
     assert.equal(lastJson(await runAdapter(stub, blind())).verdict, "BREAKER_PASS");
+  });
+});
+
+test("CLI: a verdict larger than one pipe buffer reaches the reader whole", async () => {
+  const big = () => ({
+    invariant: "INV-1",
+    http: { requests: [{ method: "GET", path: "/big" }], expect: { json: [{ pointer: "/count", equals: 0 }] } },
+  });
+  await withStub(fenced(Array.from({ length: 30 }, big)), async ({ stub }) => {
+    await fetch(`${base}/reset`, { method: "POST" });
+    const r = await runAdapter(stub, blind());
+    assert.equal(lastJson(r).executed, 30); // a cut verdict is not JSON: this throws on the truncated tail
+    assert.ok(r.stdout.length > 65536, `the verdict must exceed 64 KiB to test the flush, got ${r.stdout.length}`);
   });
 });
 
