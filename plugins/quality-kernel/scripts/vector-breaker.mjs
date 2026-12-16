@@ -37,6 +37,18 @@ export function probeTimeoutError(config) {
   if (!("probeTimeoutMs" in config.breaker) || isLimit(config.breaker.probeTimeoutMs)) return null;
   return "config breaker.probeTimeoutMs must be an integer from 1 to 9007199254740991 (milliseconds)";
 }
+// breaker.authorTimeoutMs: the limit on the author session, validated exactly like probeTimeoutMs.
+export const AUTHOR_TIMEOUT_MS = 300_000;
+export function authorTimeoutError(config) {
+  if (!isObject(config) || !("breaker" in config)) return null;
+  if (!isObject(config.breaker)) return "config breaker must be a JSON object (breaker.authorTimeoutMs is read from it)";
+  if (!("authorTimeoutMs" in config.breaker) || isLimit(config.breaker.authorTimeoutMs)) return null;
+  return "config breaker.authorTimeoutMs must be an integer from 1 to 9007199254740991 (milliseconds)";
+}
+export const authorTimeoutOf = (config) => {
+  const limit = config?.breaker?.authorTimeoutMs;
+  return isObject(config) && isObject(config.breaker) && isLimit(limit) ? limit : AUTHOR_TIMEOUT_MS;
+};
 const probeTimeoutOf = (config) => {
   const limit = config?.breaker?.probeTimeoutMs;
   return isObject(config) && isObject(config.breaker) && isLimit(limit) ? limit : PROBE_TIMEOUT_MS;

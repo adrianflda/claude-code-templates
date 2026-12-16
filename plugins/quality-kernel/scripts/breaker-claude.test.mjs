@@ -24,7 +24,8 @@ before(async () => {
     if (req.method === "POST" && req.url === "/reset") count = 0;
     if (req.method === "POST" && req.url === "/inc") count += 1;
     res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ count }));
+    // GET /big: a large body, so a full verdict exceeds one 64 KiB pipe buffer.
+    res.end(JSON.stringify(req.url === "/big" ? { count, pad: "x".repeat(8000) } : { count }));
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -187,6 +188,19 @@ test("CLI: the verdict comes from executing the vectors, never from the model's 
   });
 });
 
+test("CLI: a verdict larger than one pipe buffer reaches the reader whole", async () => {
+  const big = () => ({
+    invariant: "INV-1",
+    http: { requests: [{ method: "GET", path: "/big" }], expect: { json: [{ pointer: "/count", equals: 0 }] } },
+  });
+  await withStub(fenced(Array.from({ length: 30 }, big)), async ({ stub }) => {
+    await fetch(`${base}/reset`, { method: "POST" });
+    const r = await runAdapter(stub, blind());
+    assert.equal(lastJson(r).executed, 30); // a cut verdict is not JSON: this throws on the truncated tail
+    assert.ok(r.stdout.length > 65536, `the verdict must exceed 64 KiB to test the flush, got ${r.stdout.length}`);
+  });
+});
+
 test("CLI: a reply without vectors is INSTRUMENT-BROKEN", async () => {
   await withStub("BREAKER VERDICT: BREAKER_PASS\nPROTOCOL_VIOLATION: no", async ({ stub }) => {
     const r = await runAdapter(stub, blind());
@@ -313,6 +327,49 @@ test("breaker-claude (BT-B7): an invalid breaker.probeTimeoutMs is BREAKER_INDET
     assert.equal(inv.status, 2);
     assert.match(o.reason, /^breaker exited 2 — /);
     assert.match(o.reason, /breaker\.probeTimeoutMs/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// --- breaker.authorTimeoutMs ---
+test("breaker-claude: an invalid breaker.authorTimeoutMs is BREAKER_INDETERMINATE, exit 2, before the author session starts", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "qk-bat-"));
+  try {
+    const marker = join(tmp, "launched");
+    const fake = join(tmp, "fake-claude");
+    writeFileSync(fake, `#!/bin/sh\ntouch ${marker}\nexit 1\n`);
+    chmodSync(fake, 0o755);
+    for (const cfg of [{ breaker: { authorTimeoutMs: 0 } }, { breaker: { authorTimeoutMs: "1000" } }, { breaker: { authorTimeoutMs: 1.5 } }, { breaker: { authorTimeoutMs: null } }]) {
+      const cfgPath = join(tmp, "tools.json");
+      writeFileSync(cfgPath, JSON.stringify(cfg));
+      const r = spawnSync("node", [ADAPTER, "--claude-bin", fake, "--config", cfgPath], { input: JSON.stringify(blind()), encoding: "utf8" });
+      assert.equal(r.status, 2, JSON.stringify(cfg));
+      const out = JSON.parse(r.stdout.trim());
+      assert.equal(out.verdict, "BREAKER_INDETERMINATE");
+      assert.match(out.reason, /breaker\.authorTimeoutMs/);
+    }
+    assert.ok(!existsSync(marker), "the author session was launched");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("breaker-claude: breaker.authorTimeoutMs limits the author session and the reason names the limit and the key", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "qk-bat-"));
+  try {
+    const fake = join(tmp, "fake-claude");
+    writeFileSync(fake, "#!/bin/sh\nsleep 5\n");
+    chmodSync(fake, 0o755);
+    const cfgPath = join(tmp, "tools.json");
+    writeFileSync(cfgPath, JSON.stringify({ breaker: { authorTimeoutMs: 300 } }));
+    const t0 = Date.now();
+    const r = spawnSync("node", [ADAPTER, "--claude-bin", fake, "--config", cfgPath], { input: JSON.stringify(blind()), encoding: "utf8" });
+    assert.ok(Date.now() - t0 < 4000, "the configured limit was not applied");
+    assert.equal(r.status, 2);
+    const out = JSON.parse(r.stdout.trim());
+    assert.equal(out.verdict, "BREAKER_INDETERMINATE");
+    assert.match(out.reason, /author session timed out after 300 ms; raise breaker\.authorTimeoutMs/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

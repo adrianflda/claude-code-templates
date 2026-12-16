@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-12-16
+
+### Fixed
+
+- `breaker-claude.mjs` exited right after writing its verdict, so when stdout was a pipe (as
+  `breaker-invoke.mjs` reads it) a verdict over one pipe buffer (64 KiB) arrived cut and unparseable,
+  and the run was reported `BREAKER_INDETERMINATE` ("breaker produced no JSON verdict") although the
+  vectors had executed. It now exits only after stdout has drained; the error exits do the same.
+- The author session of `breaker-claude.mjs` had a fixed 300000 ms limit, so a large contract on a slow
+  machine ended in `spawnSync claude ETIMEDOUT`. The config key `breaker.authorTimeoutMs` (same
+  `--config` file and validation as `breaker.probeTimeoutMs`, default 300000) now sets it, and a
+  timeout reports "author session timed out after N ms; raise breaker.authorTimeoutMs".
+
 ## [0.16.2] - 2026-12-08
 
 ### Changed
