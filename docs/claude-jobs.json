@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-15T03:12:11.122570+00:00",
-  "totalJobs": 117,
+  "lastUpdated": "2026-12-16T03:08:42.603273+00:00",
+  "totalJobs": 114,
   "sources": [
     "Anthropic",
     "HackerNews",
@@ -8,6 +8,84 @@
     "WeWorkRemotely"
   ],
   "jobs": [
+    {
+      "id": "anth-5510279008",
+      "company": "Anthropic",
+      "position": "Legal Operations Engineer",
+      "location": "San Francisco, CA",
+      "remote": false,
+      "salary": "",
+      "description": "Anthropic's Legal team is growing quickly, and we’re looking for a software engineer to build the internal tools that help keep us running. This Legal Operations Engineer will join the team that designs, builds, and runs those tools, from intake and routing for legal requests to contract workflows...",
+      "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5510279008",
+      "source": "Anthropic",
+      "sourceUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5510279008",
+      "postedAt": "2026-12-15T18:16:24-05:00",
+      "tags": [
+        "TypeScript",
+        "Python",
+        "Rust",
+        "AWS",
+        "Claude Code",
+        "Anthropic"
+      ],
+      "companyIcon": "https://www.anthropic.com/favicon.ico"
+    },
+    {
+      "id": "rok-remote-engineering-internal-ai-transformation-elevenlabs-1138974",
+      "company": "ElevenLabs",
+      "position": "Engineering - Internal AI Transformation",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "About ElevenLabs ElevenLabs is an AI research and product company transforming how we interact with technology. We launched in January 2023 with the first human-like AI voice model. Today, we serve millions of users and thousands of businesses - from fast-growing startups to large enterprises like...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-engineering-internal-ai-transformation-elevenlabs-1138974",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-engineering-internal-ai-transformation-elevenlabs-1138974",
+      "postedAt": "2026-12-15T03:00:20+00:00",
+      "tags": [
+        "Python",
+        "Go",
+        "GCP",
+        "Docker",
+        "Kubernetes",
+        "Rails"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-content-marketing-manager-salesloft-1138967",
+      "company": "Salesloft",
+      "position": "Content Marketing Manager",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Title: Content Marketing Manager Location: United States, Remote This is a fully remote opportunity and can be worked from any location in the United States. ABOUT THE COMPANY Revenue is complex, and clarity is rare. Our mission at Salesloft is to transform revenue complexity into clear, decisive...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-content-marketing-manager-salesloft-1138967",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-content-marketing-manager-salesloft-1138967",
+      "postedAt": "2026-12-15T01:00:23+00:00",
+      "tags": [
+        "Go"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-cro-manager-e-commerce-a-evolve-digital-gmbh-1138940",
+      "company": "Evolve Digital GmbH",
+      "position": "CRO Manager E Commerce Â",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Du hast schon Onlineshops zum Wachsen gebracht und willst fÃ¼r Marken arbeiten, bei denen deine Entscheidungen spÃ¼rbar Umsatz bewegen? Dann Ã¼bernimm bei EVOLVE die Conversion-Optimierung und Funnelentwicklung von E-Commerce-Brands, von der ersten Analyse bis zum messbaren Ergebnis, mit KI als...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-cro-manager-e-commerce-a-evolve-digital-gmbh-1138940",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-cro-manager-e-commerce-a-evolve-digital-gmbh-1138940",
+      "postedAt": "2026-12-14T16:00:16+00:00",
+      "tags": [
+        "AWS"
+      ],
+      "companyIcon": ""
+    },
     {
       "id": "rok-remote-staff-backend-engineer-sf-extensibility-and-ecosystem-gitlab-1138909",
       "company": "GitLab",
@@ -104,30 +182,6 @@
         "Go",
         "AWS",
         "Claude Code",
-        "Anthropic"
-      ],
-      "companyIcon": "https://www.anthropic.com/favicon.ico"
-    },
-    {
-      "id": "anth-5508560008",
-      "company": "Anthropic",
-      "position": "Staff+ Software Engineer, Multi-Agent Systems",
-      "location": "London, UK",
-      "remote": false,
-      "salary": "",
-      "description": "Anthropic's Infrastructure organization builds and operates the systems that train, serve, and secure our AI models. We are building a multi-agent swarm: an agent harness in which teams of Claude agents plan work, coordinate with each other, and carry out real infrastructure tasks from start to...",
-      "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5508560008",
-      "source": "Anthropic",
-      "sourceUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5508560008",
-      "postedAt": "2026-12-11T04:21:49-05:00",
-      "tags": [
-        "TypeScript",
-        "Python",
-        "Rust",
-        "AWS",
-        "Kubernetes",
-        "Claude Code",
-        "Rails",
         "Anthropic"
       ],
       "companyIcon": "https://www.anthropic.com/favicon.ico"
@@ -284,60 +338,6 @@
       "companyIcon": ""
     },
     {
-      "id": "rok-remote-staff-customer-engineer-collibra-1138799",
-      "company": "Collibra",
-      "position": "Staff Customer Engineer",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Joining Collibra’s Customer Engineering team We're shaping the way some of the largest organizations in the world manage data by helping customers connect the right data and insights for all Data Citizens. We are building a team of exceptional people to help us deliver on that promise. As a Staff...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-staff-customer-engineer-collibra-1138799",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-staff-customer-engineer-collibra-1138799",
-      "postedAt": "2026-12-09T03:40:24+00:00",
-      "tags": [
-        "Rust",
-        "AWS",
-        "Copilot"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-marketing-demand-generation-manager-uk-poland-loadsmart-1138793",
-      "company": "Loadsmart",
-      "position": "Marketing Demand Generation Manager, UK/Poland",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "ARE YOU INTERESTED IN JOINING AN INNOVATIVE LOGISTICS TECHNOLOGY COMPANY? Loadsmart is a growth-stage technology company valued at over $1 billion (a true Tech Unicorn)! We are a collection of industry veterans and user-centered engineers using innovative technology to fearlessly reinvent the...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-marketing-demand-generation-manager-uk-poland-loadsmart-1138793",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-marketing-demand-generation-manager-uk-poland-loadsmart-1138793",
-      "postedAt": "2026-12-09T01:40:18+00:00",
-      "tags": [
-        "Go",
-        "AWS"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-transformation-analyst-onit-1138790",
-      "company": "Onit",
-      "position": "Transformation Analyst",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "About Onit: We're redefining the future of legal operations through the power of AI. Our cutting-edge platform streamlines enterprise legal management, matter management, spend management and contract lifecycle processes, transforming manual workflows into intelligent, automated solutions. We’re a...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-transformation-analyst-onit-1138790",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-transformation-analyst-onit-1138790",
-      "postedAt": "2026-12-09T00:40:18+00:00",
-      "tags": [
-        "Copilot"
-      ],
-      "companyIcon": ""
-    },
-    {
       "id": "anth-5505465008",
       "company": "Anthropic",
       "position": "Staff+ Software Engineer, Multi-Agent Systems",
@@ -360,24 +360,6 @@
         "Anthropic"
       ],
       "companyIcon": "https://www.anthropic.com/favicon.ico"
-    },
-    {
-      "id": "rok-remote-marketing-demand-generation-manager-europe-loadsmart-1138768",
-      "company": "Loadsmart",
-      "position": "Marketing Demand Generation Manager, Europe",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "ARE YOU INTERESTED IN JOINING AN INNOVATIVE LOGISTICS TECHNOLOGY COMPANY? Loadsmart is a growth-stage technology company valued at over $1 billion (a true Tech Unicorn)! We are a collection of industry veterans and user-centered engineers using innovative technology to fearlessly reinvent the...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-marketing-demand-generation-manager-europe-loadsmart-1138768",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-marketing-demand-generation-manager-europe-loadsmart-1138768",
-      "postedAt": "2026-12-08T13:40:10+00:00",
-      "tags": [
-        "Go",
-        "AWS"
-      ],
-      "companyIcon": ""
     },
     {
       "id": "anth-5447795008",
@@ -418,23 +400,6 @@
         "Supabase",
         "Claude Code",
         "React Native"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-product-manager-healthcare-platforms-integrations-experian-1138767",
-      "company": "Experian",
-      "position": "Product Manager, Healthcare Platforms & Integrations",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Company Description Experian is a global data and technology company, powering opportunities for people and businesses around the world. We operate across a range of markets, from financial services to healthcare, automotive, agribusiness, insurance, and many more. Experian invests in people and...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-product-manager-healthcare-platforms-integrations-experian-1138767",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-product-manager-healthcare-platforms-integrations-experian-1138767",
-      "postedAt": "2026-12-08T12:20:07+00:00",
-      "tags": [
-        "Cursor"
       ],
       "companyIcon": ""
     },
@@ -1356,26 +1321,6 @@
         "Tailwind"
       ],
       "companyIcon": ""
-    },
-    {
-      "id": "anth-5443331008",
-      "company": "Anthropic",
-      "position": "Manager, Applied AI Architect",
-      "location": "Tokyo, Japan",
-      "remote": false,
-      "salary": "",
-      "description": "As a leader of Applied AI Solutions Architecture in Japan, you will drive the adoption of frontier AI by enabling the deployment of Anthropic’s products (Claude for Enterprise, Claude Code, and API) across Japanese enterprises and digital-first organizations. You’ll leverage your technical skills...",
-      "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5443331008",
-      "source": "Anthropic",
-      "sourceUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5443331008",
-      "postedAt": "2026-10-12T23:07:58-04:00",
-      "tags": [
-        "Rust",
-        "AWS",
-        "Claude Code",
-        "Anthropic"
-      ],
-      "companyIcon": "https://www.anthropic.com/favicon.ico"
     },
     {
       "id": "hn-50025234",
