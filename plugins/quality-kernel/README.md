@@ -208,9 +208,10 @@ most leverage and the least prior mechanism: a **plan that produces a machine-ch
   **Breaker time limits** (an invalid value fails closed: `BREAKER_INDETERMINATE`, exit 2, nothing starts):
   the whole-run limit is `--timeout-ms <n>` on `breaker-invoke.mjs` (and on `breaker-gate.mjs`, which
   passes it through), default 600000 ms; the limit on each contract-probe run is `breaker.probeTimeoutMs`
-  in the `--config` file of `breaker-claude.mjs`, default 60000 ms. Both are integers from 1 to
-  9007199254740991. Sizing rule: the whole-run limit should cover the author session (up to 300000 ms)
-  plus, for each vector, its action plus one probe run.
+  in the `--config` file of `breaker-claude.mjs`, default 60000 ms; the limit on the author session is
+  `breaker.authorTimeoutMs` in the same file, default 300000 ms (a timeout says so and names the key).
+  All are integers from 1 to 9007199254740991. Sizing rule: the whole-run limit should cover the author
+  session (`breaker.authorTimeoutMs`) plus, for each vector, its action plus one probe run.
 - **Cost** — `scripts/run-ledger.mjs` records tokens/$/wall-clock/human-interventions per dogfood run,
   so M2's prove-or-kill economics are measurable.
 

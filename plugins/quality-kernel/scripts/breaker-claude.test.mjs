@@ -331,3 +331,46 @@ test("breaker-claude (BT-B7): an invalid breaker.probeTimeoutMs is BREAKER_INDET
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+// --- breaker.authorTimeoutMs ---
+test("breaker-claude: an invalid breaker.authorTimeoutMs is BREAKER_INDETERMINATE, exit 2, before the author session starts", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "qk-bat-"));
+  try {
+    const marker = join(tmp, "launched");
+    const fake = join(tmp, "fake-claude");
+    writeFileSync(fake, `#!/bin/sh\ntouch ${marker}\nexit 1\n`);
+    chmodSync(fake, 0o755);
+    for (const cfg of [{ breaker: { authorTimeoutMs: 0 } }, { breaker: { authorTimeoutMs: "1000" } }, { breaker: { authorTimeoutMs: 1.5 } }, { breaker: { authorTimeoutMs: null } }]) {
+      const cfgPath = join(tmp, "tools.json");
+      writeFileSync(cfgPath, JSON.stringify(cfg));
+      const r = spawnSync("node", [ADAPTER, "--claude-bin", fake, "--config", cfgPath], { input: JSON.stringify(blind()), encoding: "utf8" });
+      assert.equal(r.status, 2, JSON.stringify(cfg));
+      const out = JSON.parse(r.stdout.trim());
+      assert.equal(out.verdict, "BREAKER_INDETERMINATE");
+      assert.match(out.reason, /breaker\.authorTimeoutMs/);
+    }
+    assert.ok(!existsSync(marker), "the author session was launched");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("breaker-claude: breaker.authorTimeoutMs limits the author session and the reason names the limit and the key", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "qk-bat-"));
+  try {
+    const fake = join(tmp, "fake-claude");
+    writeFileSync(fake, "#!/bin/sh\nsleep 5\n");
+    chmodSync(fake, 0o755);
+    const cfgPath = join(tmp, "tools.json");
+    writeFileSync(cfgPath, JSON.stringify({ breaker: { authorTimeoutMs: 300 } }));
+    const t0 = Date.now();
+    const r = spawnSync("node", [ADAPTER, "--claude-bin", fake, "--config", cfgPath], { input: JSON.stringify(blind()), encoding: "utf8" });
+    assert.ok(Date.now() - t0 < 4000, "the configured limit was not applied");
+    assert.equal(r.status, 2);
+    const out = JSON.parse(r.stdout.trim());
+    assert.equal(out.verdict, "BREAKER_INDETERMINATE");
+    assert.match(out.reason, /author session timed out after 300 ms; raise breaker\.authorTimeoutMs/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});

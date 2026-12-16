@@ -23,8 +23,9 @@
 // Usage: breaker-claude.mjs [--model opus] [--claude-bin claude] [--config tools.json]  < blind-input.json
 // Config key `breaker.probeTimeoutMs` (default 60000): the limit on EACH contract-probe run, an
 // integer from 1 to 9007199254740991 ms. An invalid value is BREAKER_INDETERMINATE (exit 2) before
-// the author session starts. Size breaker-invoke's --timeout-ms (default 600000) to cover the author
-// session (up to 300000 ms) plus, per vector, its action plus one probe run.
+// the author session starts. Config key `breaker.authorTimeoutMs` (default 300000) limits the author
+// session the same way; a timeout names the limit and the key. Size breaker-invoke's --timeout-ms
+// (default 600000) to cover the author session (breaker.authorTimeoutMs) plus, per vector, its action plus one probe run.
 // Prints one JSON line: { verdict, executed, vectors, reason? }.
 // Exit: 0 = a verdict was computed (any value) · 2 = could not run (bad input, claude failed).
 
@@ -33,7 +34,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { probeTimeoutError, runVectors } from "./vector-breaker.mjs";
+import { AUTHOR_TIMEOUT_MS, authorTimeoutError, authorTimeoutOf, probeTimeoutError, runVectors } from "./vector-breaker.mjs";
 import { isMain } from "./is-main.mjs";
 
 // Same text the epistemic-guard hook prepends to every Agent spawn; hooks do not run under
@@ -60,7 +61,6 @@ const isOn = (value) => value !== undefined && !["", "0", "false"].includes(Stri
 const AUTHOR_PROMPT = fileURLToPath(new URL("../breaker/vector-author.md", import.meta.url));
 // The author gets 5 minutes; executing the vectors uses the rest of breaker-invoke's whole-run limit
 // (--timeout-ms). If the whole run overruns, breaker-invoke kills it and reports timed-out (fail-closed).
-const CLAUDE_TIMEOUT_MS = 300_000;
 
 export function buildClaudeArgs({ model, systemPrompt }) {
   return [
@@ -116,7 +116,7 @@ function failureFromStdout(stdout) {
 
 // Runs one isolated `claude -p` turn. `seedWorkdir` lets the live leak test plant files in the
 // workdir before launch; production never passes it.
-export function runIsolated({ prompt, systemPrompt, model = "opus", claudeBin = "claude", seedWorkdir = null }) {
+export function runIsolated({ prompt, systemPrompt, model = "opus", claudeBin = "claude", seedWorkdir = null, timeoutMs = AUTHOR_TIMEOUT_MS }) {
   const workdir = mkdtempSync(join(tmpdir(), "qk-breaker-"));
   try {
     if (seedWorkdir) seedWorkdir(workdir);
@@ -125,13 +125,15 @@ export function runIsolated({ prompt, systemPrompt, model = "opus", claudeBin = 
       env: isolatedEnv(process.env),
       input: prompt,
       encoding: "utf8",
-      timeout: CLAUDE_TIMEOUT_MS,
+      timeout: timeoutMs,
       maxBuffer: 16 * 1024 * 1024,
     });
     if (r.error || r.status !== 0) {
       // claude -p --output-format json exits non-zero with the reason in the JSON on stdout and an
       // empty stderr; fall back to that reason so the caller is not left with an empty error.
-      const reason = r.error ? r.error.message : String(r.stderr || "").trim() || failureFromStdout(r.stdout);
+      const reason = r.error?.code === "ETIMEDOUT"
+        ? `author session timed out after ${timeoutMs} ms; raise breaker.authorTimeoutMs`
+        : r.error ? r.error.message : String(r.stderr || "").trim() || failureFromStdout(r.stdout);
       return { status: r.status ?? 2, text: "", stderr: reason.slice(0, 500) };
     }
     let out;
@@ -191,9 +193,11 @@ async function main() {
   }
   const badTimeout = probeTimeoutError(config);
   if (badTimeout) fail(badTimeout);
+  const badAuthorTimeout = authorTimeoutError(config);
+  if (badAuthorTimeout) fail(badAuthorTimeout);
   const authorPrompt = readFileSync(AUTHOR_PROMPT, "utf8").trim();
   const prompt = `Blind input (JSON keys: qaProcedure, invariants, probeCmd, systemUrl):\n${JSON.stringify(input)}`;
-  const reply = runIsolated({ prompt, systemPrompt: `${PREAMBLE}\n\n${authorPrompt}`, model: args.model, claudeBin: args.claudeBin });
+  const reply = runIsolated({ prompt, systemPrompt: `${PREAMBLE}\n\n${authorPrompt}`, model: args.model, claudeBin: args.claudeBin, timeoutMs: authorTimeoutOf(config) });
   if (reply.status !== 0) fail(`breaker author session failed: ${reply.stderr}`);
 
   const parsed = parseVectors(reply.text);
