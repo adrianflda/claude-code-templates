@@ -165,6 +165,17 @@ critical defect, and the run log records the ref it came from (`nonIssues`, `nul
 Then **one verifier** tries to refute what they reported before anything blocks (see
 [The verifier](#the-verifier)).
 
+### Product decisions (wiki, optional)
+
+Set `PRODUCT_DECISIONS_GLOBS` to a colon-separated list of decision-file globs (`~` and relative
+paths allowed, `*` matches one path segment), e.g. `~/wiki/development/epics/*/decisions.md`. The
+panel picks the entries (a heading and its body) that cite an id the ticket cites (`#123`,
+`PROJ-45`, `US-3`, "decision 12") and gives them, cut at `PRODUCT_DECISIONS_MAX_CHARS` (default
+6000), to the "Fit to the ticket" reviewer only, as data. A row quoting a decision line verbatim
+may be `contradicted` and blocks like a ticket contradiction. Unset: nothing changes.
+Code: `scripts/product-sources.mjs` (also a CLI: `--text-file <ticket>`); quality-kernel carries a
+byte-identical copy.
+
 ### Ticket context
 
 The other reviewers only see the diff, so they cannot tell when a well-written change does the
