@@ -922,7 +922,16 @@ Rules: report only issues within your focus area; cite file:line from the diff; 
 ${diffBlock(pushView)}`;
 
 // Wiki decisions the ticket cites (PRODUCT_DECISIONS_GLOBS; '' when no wiki is configured).
-const productDecisionText = ticket.text ? productDecisions({ text: ticket.text }) : '';
+let productDecisionText = '';
+if (ticket.text) {
+  try {
+    const found = productDecisions({ text: ticket.text });
+    productDecisionText = found.text;
+    for (const w of found.warnings) console.log(`[pre-push-review] Product decisions: ${w}.`);
+  } catch (e) {
+    console.log(`[pre-push-review] Product decisions: could not be read (${e.message}): decisions were NOT checked.`);
+  }
+}
 
 // Only the ticket reviewer gets the ticket: it is long, untrusted text the others do not need. It
 // answers with one row per ticket line, over the whole branch, and its quotes are checked against

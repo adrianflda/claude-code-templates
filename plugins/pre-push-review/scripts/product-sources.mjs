@@ -30,6 +30,11 @@ function segmentRegex(seg) {
   return new RegExp(`^${seg.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')}$`);
 }
 
+/** statSync(...)[kind]() that never throws: a broken symlink, a race or EACCES means "skip". */
+function isKind(path, kind) {
+  try { return statSync(path)[kind](); } catch { return false; }
+}
+
 /** Files matching the globs (`*` inside one segment only), sorted and de-duplicated. */
 export function expandGlobs(patterns, baseDir = process.cwd()) {
   const out = new Set();
@@ -40,7 +45,7 @@ export function expandGlobs(patterns, baseDir = process.cwd()) {
       const next = join(dir, seg);
       if (!existsSync(next)) return;
       if (rest.length) walk(next, rest);
-      else if (statSync(next).isFile()) out.add(next);
+      else if (isKind(next, 'isFile')) out.add(next);
       return;
     }
     let names = [];
@@ -48,8 +53,8 @@ export function expandGlobs(patterns, baseDir = process.cwd()) {
     const re = segmentRegex(seg);
     for (const n of names.filter((x) => re.test(x)).sort()) {
       const next = join(dir, n);
-      if (rest.length) { if (statSync(next).isDirectory()) walk(next, rest); }
-      else if (statSync(next).isFile()) out.add(next);
+      if (rest.length) { if (isKind(next, 'isDirectory')) walk(next, rest); }
+      else if (isKind(next, 'isFile')) out.add(next);
     }
   };
   for (const p of patterns) {
@@ -78,24 +83,37 @@ function mentions(entry, key) {
 }
 
 /** Entries (a heading and its body) of `files` that cite one of `keys`, cut at `maxChars`. */
-export function decisionExcerpts(files, keys, { maxChars = DEFAULT_MAX_CHARS, root = process.cwd() } = {}) {
+export function decisionExcerpts(files, keys, { maxChars = DEFAULT_MAX_CHARS, root = process.cwd(), onUnreadable = () => {} } = {}) {
   if (!keys.length) return '';
   const blocks = [];
   for (const f of files) {
     let text = '';
-    try { text = readFileSync(f, 'utf8'); } catch { continue; }
+    try { text = readFileSync(f, 'utf8'); } catch { onUnreadable(relative(root, f) || f); continue; }
     const entries = text.split(/^(?=#{2,4}\s)/m);
     for (const e of entries) if (keys.some((k) => mentions(e, k))) blocks.push(`### ${relative(root, f) || f}\n${e.trim()}`);
   }
   return blocks.join('\n\n').slice(0, maxChars);
 }
 
-/** Convenience: env + ticket text -> excerpts ('' when unconfigured). */
+/**
+ * Env + ticket text -> { text, warnings }. Unconfigured: no text, no warning. Configured but broken
+ * (no file matched, a file unreadable) or with nothing cited: a warning, so it never reads as a
+ * silent "no decision applies".
+ */
 export function productDecisions({ env = process.env, text = '', baseDir = process.cwd(), maxChars } = {}) {
   const globs = parseGlobs(env.PRODUCT_DECISIONS_GLOBS);
-  if (!globs.length) return '';
+  if (!globs.length) return { text: '', warnings: [] };
   const limit = maxChars ?? (Number(env.PRODUCT_DECISIONS_MAX_CHARS) || DEFAULT_MAX_CHARS);
-  return decisionExcerpts(expandGlobs(globs, baseDir), citedKeys(text), { maxChars: limit, root: baseDir });
+  const files = expandGlobs(globs, baseDir);
+  const warnings = [];
+  if (!files.length) {
+    warnings.push(`PRODUCT_DECISIONS_GLOBS is set but matched no file (${globs.join(', ')}): decisions were NOT checked`);
+    return { text: '', warnings };
+  }
+  const keys = citedKeys(text);
+  const out = decisionExcerpts(files, keys, { maxChars: limit, root: baseDir, onUnreadable: (f) => warnings.push(`could not read decision file ${f}: its decisions were NOT checked`) });
+  if (!out && !warnings.length) warnings.push(`no decision cited: none of ${files.length} decision file(s) mentions ${keys.length ? keys.join(', ') : 'an id from the ticket'}`);
+  return { text: out, warnings };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -106,6 +124,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (a[i] === '--text-file' && a[i + 1]) texts.push(readFileSync(a[++i], 'utf8'));
     else if (a[i] === '--max-chars' && a[i + 1]) max = Number(a[++i]);
   }
-  const out = productDecisions({ text: texts.join('\n'), maxChars: max });
-  if (out) process.stdout.write(`${out}\n`);
+  const { text, warnings } = productDecisions({ text: texts.join('\n'), maxChars: max });
+  for (const w of warnings) process.stdout.write(`WARNING: ${w}\n`);
+  if (text) process.stdout.write(`${text}\n`);
 }
