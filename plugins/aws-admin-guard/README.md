@@ -67,6 +67,13 @@ bytes: python also runs a zip archive or bytecode, which cannot be read. Anythin
 unjudged, so it blocks. Modules the script imports are not seen. Any other interpreter running a
 script on a transcript blocks.
 
+Residual risk: a script file whose CONTENT writes a transcript, run without naming the transcript on the
+command line (`python3 fix.py`, `node fix.js`), cannot be seen from the command line and is not caught.
+The guard judges what a command line writes (the write target), whatever the interpreter or heredoc
+form. It is a guard against accidents, not a sandbox. A heredoc or inline code that writes elsewhere (a
+project file, a spec) is allowed; only a command with more than 4096 distinct path-like tokens that also
+writes through inline code is still judged broadly and may be refused.
+
 ## Tests
 
 ```bash
