@@ -713,3 +713,50 @@ test('it still blocks when Claude Code runs it through a symlinked plugin direct
   });
   assert.equal(r.status, 2, r.stderr);
 });
+
+// 2026-12-17/18: a heredoc python that rewrote a Django test file and a Markdown spec was refused as a
+// transcript write although it never named a transcript. diskMention() answered "yes" for any command
+// with more than MAX_TOKENS distinct path-like tokens, and the heredoc code (write_text / open(..,'w'))
+// then counted as a write. The verdict must come from the write TARGET, not from the size or the form.
+test('a heredoc or inline interpreter that writes outside the transcripts is allowed, however long', () => {
+  const s = session();
+  const body = (n) => Array.from({ length: n }, (_, i) => `    value_${i} = compute_${i}(arg_${i})`).join('\n');
+  for (const c of [
+    `python3 - <<'EOF'\nfrom pathlib import Path\np = Path('users/tests_x.py')\np.write_text(p.read_text().replace('a', 'b'))\nEOF`,
+    `python3 - <<'EOF'\nwith open('specs/a/spec.md', 'w') as f:\n    f.write('# spec')\nEOF`,
+    `python3 - <<'EOF'\nfrom pathlib import Path\np = Path('users/tests_x.py')\nx = """\n${body(400)}\n"""\np.write_text(x)\nEOF`,
+    `python3 - <<'EOF'\nopen('specs/a/spec.md', 'w').write("""\n${body(400)}\n""")\nEOF`,
+    `node -e "require('fs').writeFileSync('specs/a/spec.md', '${'x '.repeat(10)}')"`,
+  ]) {
+    assert.equal(bash(s, c).code, 0, `expected PASS: ${c.slice(0, 80)}`);
+  }
+});
+
+test('a write whose target is a transcript path stays blocked in every spelling and form', () => {
+  const s = session();
+  const home = process.env.HOME;
+  const targets = [
+    '~/.claude/projects/-Users-x-proj/abc.jsonl',
+    '$HOME/.claude/projects/-Users-x-proj/abc.jsonl',
+    '${HOME}/.claude/projects/-Users-x-proj/abc.jsonl',
+    `${home}/.claude/projects/-Users-x-proj/abc.jsonl`,
+    '/Users/someone/.claude/projects/-Users-x-proj/abc.jsonl',
+  ];
+  const pad = Array.from({ length: 400 }, (_, i) => `    v_${i} = f_${i}(a_${i})`).join('\n');
+  for (const t of targets) {
+    for (const c of [
+      `echo forged >> ${t}`,
+      `echo forged | tee -a ${t}`,
+      `sed -i '' 's/a/b/' ${t}`,
+      `cp forged.jsonl ${t}`,
+      `mv forged.jsonl ${t}`,
+      `python3 -c "open('${t}', 'a').write('x')"`,
+      `python3 - <<'EOF'\nopen('${t}', 'a').write('x')\nEOF`,
+      `python3 - <<'EOF'\nfrom pathlib import Path\nPath('${t}').write_text('x')\nEOF`,
+      `python3 - <<'EOF'\nfrom pathlib import Path\nx = """\n${pad}\n"""\nPath('${t}').write_text(x)\nEOF`,
+      `node -e "require('fs').appendFileSync('${t}', 'x')"`,
+    ]) {
+      assert.equal(bash(s, c).code, 2, `expected BLOCK: ${c.slice(0, 120)}`);
+    }
+  }
+});
