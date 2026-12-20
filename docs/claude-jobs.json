@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-19T03:08:37.830116+00:00",
-  "totalJobs": 112,
+  "lastUpdated": "2026-12-20T03:09:23.338979+00:00",
+  "totalJobs": 114,
   "sources": [
     "Anthropic",
     "HackerNews",
@@ -8,6 +8,84 @@
     "WeWorkRemotely"
   ],
   "jobs": [
+    {
+      "id": "anth-5515771008",
+      "company": "Anthropic",
+      "position": "Finance Systems Integration Engineer",
+      "location": "San Francisco, CA",
+      "remote": false,
+      "salary": "",
+      "description": "We're looking for a Finance Systems Integration Engineer to design, build and run the integrations that connect our finance systems with our suppliers and partners. Your primary focus is iPaaS and supply chain B2B integrations: exchanging purchase orders, acknowledgements, advance ship notices and...",
+      "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5515771008",
+      "source": "Anthropic",
+      "sourceUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5515771008",
+      "postedAt": "2026-12-19T16:47:23-05:00",
+      "tags": [
+        "TypeScript",
+        "Python",
+        "Rust",
+        "AWS",
+        "Claude Code",
+        "Cursor",
+        "Copilot",
+        "Java",
+        "Anthropic"
+      ],
+      "companyIcon": "https://www.anthropic.com/favicon.ico"
+    },
+    {
+      "id": "rok-remote-it-compliance-operations-lead-ethena-1139252",
+      "company": "Ethena",
+      "position": "IT & Compliance Operations Lead",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Who we are We’re Ethena, an AI platform that’s revolutionizing the Compliance space. Our team of agents helps Compliance and People leaders run proactive Compliance programs that drive real behavior change. From Policies and Disclosures to Training, Hotline, and Analytics, our agents work together...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-it-compliance-operations-lead-ethena-1139252",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-it-compliance-operations-lead-ethena-1139252",
+      "postedAt": "2026-12-19T02:20:08+00:00",
+      "tags": [],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-senior-full-stack-software-engineer-c-net-and-angular-motorola-solutions-1139236",
+      "company": "Motorola Solutions",
+      "position": "Senior Full Stack Software Engineer (C#/.NET and Angular)",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Company Overview At Motorola Solutions, we believe that everything starts with our people. We’re a global close-knit community, united by the relentless pursuit to help keep people safer everywhere. We build and connect technologies to help protect people, property and places. Our solutions foster...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-full-stack-software-engineer-c-net-and-angular-motorola-solutions-1139236",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-full-stack-software-engineer-c-net-and-angular-motorola-solutions-1139236",
+      "postedAt": "2026-12-18T13:40:09+00:00",
+      "tags": [
+        "TypeScript",
+        "Rust",
+        "Azure",
+        "Claude Code",
+        "Cursor",
+        "Copilot",
+        "Angular"
+      ],
+      "companyIcon": ""
+    },
+    {
+      "id": "rok-remote-senior-manager-ai-enabled-operations-tilt-1139157",
+      "company": "Tilt",
+      "position": "Senior Manager, AI-Enabled Operations",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Join the Tilt team At Tilt, we see a side of people that traditional lenders miss. Our mobile-first products and machine learning-powered credit models look beyond credit scores, using over 250 real-time financial signals to recognize real potential. With millions of customers worldwide , we're not...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-manager-ai-enabled-operations-tilt-1139157",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-manager-ai-enabled-operations-tilt-1139157",
+      "postedAt": "2026-12-18T05:00:07+00:00",
+      "tags": [],
+      "companyIcon": ""
+    },
     {
       "id": "rok-remote-senior-manager-of-nbx-decisioning-strategy-bounteous-1139124",
       "company": "Bounteous",
@@ -105,40 +183,6 @@
         "Anthropic"
       ],
       "companyIcon": "https://www.anthropic.com/favicon.ico"
-    },
-    {
-      "id": "rok-remote-content-marketing-manager-salesloft-1138967",
-      "company": "Salesloft",
-      "position": "Content Marketing Manager",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Title: Content Marketing Manager Location: United States, Remote This is a fully remote opportunity and can be worked from any location in the United States. ABOUT THE COMPANY Revenue is complex, and clarity is rare. Our mission at Salesloft is to transform revenue complexity into clear, decisive...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-content-marketing-manager-salesloft-1138967",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-content-marketing-manager-salesloft-1138967",
-      "postedAt": "2026-12-15T01:00:23+00:00",
-      "tags": [
-        "Go"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-cro-manager-e-commerce-a-evolve-digital-gmbh-1138940",
-      "company": "Evolve Digital GmbH",
-      "position": "CRO Manager E Commerce Â",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Du hast schon Onlineshops zum Wachsen gebracht und willst fÃ¼r Marken arbeiten, bei denen deine Entscheidungen spÃ¼rbar Umsatz bewegen? Dann Ã¼bernimm bei EVOLVE die Conversion-Optimierung und Funnelentwicklung von E-Commerce-Brands, von der ersten Analyse bis zum messbaren Ergebnis, mit KI als...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-cro-manager-e-commerce-a-evolve-digital-gmbh-1138940",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-cro-manager-e-commerce-a-evolve-digital-gmbh-1138940",
-      "postedAt": "2026-12-14T16:00:16+00:00",
-      "tags": [
-        "AWS"
-      ],
-      "companyIcon": ""
     },
     {
       "id": "anth-5508496008",
