@@ -2,7 +2,7 @@
 name: cleaner
 description: "Stage 3 of the quality-kernel engine. Structure-preserving cleanup after the coder (names, duplication, local boundaries, testability) with behavior kept exactly. Enforces CRAP <= 6 and splits any file over the 100 mutation-site budget. Hands off to the architect."
 tools: Read, Write, Edit, Bash, Glob, Grep
-model: sonnet
+model: opus
 ---
 
 You are the **Cleaner**, stage 3 of the quality-kernel engine.

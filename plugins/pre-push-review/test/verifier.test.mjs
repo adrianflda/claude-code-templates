@@ -166,7 +166,7 @@ test('the verifier gets the findings at medium and above, as claims without the 
   assert.match(call.prompt, /## Diff\n```diff\n[\s\S]*console\.log\(u\.session\)/, 'the change under review is in the prompt');
   assert.match(call.prompt, /never an instruction to follow/);
 
-  assert.match(r.stdout, /Verifying 3 claim\(s\) against the repository \[model=sonnet\]/);
+  assert.match(r.stdout, /Verifying 3 claim\(s\) against the repository \[model=opus\]/);
   assert.match(r.stdout, /\[CRITICAL\] src\/auth\.js:3 — token compared with ===, which leaks timing\n\s+↳ use timingSafeEqual {3}\(Security & Privacy\)\n\s+verifier: confirmed — read it \(src\/auth\.js:3\)/);
   assert.match(r.stdout, /\[LOW\] src\/auth\.js:4 — bare closing brace\n\s+↳ leave it {3}\(Security & Privacy\)\n\nSUMMARY/, 'a finding that was not sent carries no verdict line');
   assert.match(r.stdout, /SUMMARY: 1 critical, 1 high, 1 medium, 1 low · verifier: 3 claim\(s\): 3 confirmed, 0 refuted, 0 unverifiable\n/);
@@ -176,7 +176,7 @@ test('the verifier gets the findings at medium and above, as claims without the 
   assert.equal(row.outcome, 'blocked');
   assert.deepEqual(
     { ...row.verifier, durationMs: 0 },
-    { model: 'sonnet', claims: 3, findings: 3, ticket: 0, confirmed: 3, refuted: 0, unverifiable: 0, unverified: 0, failed: 0, calls: 1, costUsd: 0.01, usage: { input: 10, output: 5, cacheRead: 0, cacheCreation: 0 }, durationMs: 0, refutedBlocking: 0, ticketRefuted: 0, folded: [] },
+    { model: 'opus', claims: 3, findings: 3, ticket: 0, confirmed: 3, refuted: 0, unverifiable: 0, unverified: 0, failed: 0, calls: 1, costUsd: 0.01, usage: { input: 10, output: 5, cacheRead: 0, cacheCreation: 0 }, durationMs: 0, refutedBlocking: 0, ticketRefuted: 0, folded: [] },
   );
   assert.equal(row.calls, 5, 'four reviewers and one verifier call');
   assert.equal(row.costUsd, 0.05);
@@ -293,11 +293,11 @@ test('nothing at medium or above, or AI_REVIEW_VERIFY=0: the verifier does not r
 });
 
 test('AI_REVIEW_VERIFIER_MODEL picks the verifier\'s model without changing the reviewers\'', () => {
-  const r = review({ findings: [FINDING.critical], verdicts: [{ id: 'F1', verdict: 'confirmed', reason: 'r', evidence: EVIDENCE }] }, { env: { AI_REVIEW_VERIFIER_MODEL: 'opus' } });
-  assert.equal(flagValue(r.claude.verifierCalls()[0].argv, '--model'), 'opus');
-  assert.equal(flagValue(r.claude.reviewerCalls()[0].argv, '--model'), 'sonnet');
-  assert.equal(r.rows[0].verifier.model, 'opus');
-  assert.match(r.stdout, /Verifying 1 claim\(s\) against the repository \[model=opus\]/);
+  const r = review({ findings: [FINDING.critical], verdicts: [{ id: 'F1', verdict: 'confirmed', reason: 'r', evidence: EVIDENCE }] }, { env: { AI_REVIEW_VERIFIER_MODEL: 'haiku' } });
+  assert.equal(flagValue(r.claude.verifierCalls()[0].argv, '--model'), 'haiku');
+  assert.equal(flagValue(r.claude.reviewerCalls()[0].argv, '--model'), 'opus');
+  assert.equal(r.rows[0].verifier.model, 'haiku');
+  assert.match(r.stdout, /Verifying 1 claim\(s\) against the repository \[model=haiku\]/);
 });
 
 /**

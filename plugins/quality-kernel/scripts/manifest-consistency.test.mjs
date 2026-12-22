@@ -20,8 +20,8 @@ const version = JSON.parse(read('.claude-plugin/plugin.json')).version;
 const EXPECTED_MODELS = {
   specifier: 'opus',
   designer: 'opus',
-  coder: 'sonnet',
-  cleaner: 'sonnet',
+  coder: 'opus',
+  cleaner: 'opus',
   architect: 'opus',
   hardener: 'opus',
   qa: 'opus',

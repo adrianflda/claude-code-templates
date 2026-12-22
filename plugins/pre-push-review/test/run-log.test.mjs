@@ -78,7 +78,7 @@ test('a passing run appends one row with the reviewers, their findings, usage an
   assert.deepEqual(row.usage, { input: 400, output: 160, cacheRead: 2000, cacheCreation: 8000 });
   assert.ok(row.durationMs >= 0);
   assert.equal(row.verifier, null);
-  assert.equal(row.model, 'sonnet');
+  assert.equal(row.model, 'opus');
   assert.equal(row.partial, false);
   assert.ok(row.diffLines > 0);
 });
