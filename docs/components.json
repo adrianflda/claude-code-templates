@@ -4415,7 +4415,7 @@
       "path": "epistemic-discipline/adversarial-critic.md",
       "category": "epistemic-discipline",
       "type": "agent",
-      "description": "Adversarial evaluator that attacks completed work to find gaps before they reach review or production. Use PROACTIVELY after any implementation before committing or marking a task done. Its only role is to find problems — it cannot approve, only report gaps or issue a justified LGTM. Includes Dimension 8 (Oracle Depth): work touching external state whose evidence is mock/HTTP-shape-only gets an ORACLE_GAP finding, and inference presented as fact caps the score.",
+      "description": "Adversarial evaluator that attacks completed work to find gaps before they reach review or production. Use PROACTIVELY after any implementation before committing or marking a task done. Its only role is to find problems — it cannot approve, only report gaps or issue a justified LGTM. Includes Dimension 8 (Oracle Depth): work touching external state whose evidence is mock/HTTP-shape-only gets an ORACLE_GAP finding, and inference presented as fact caps the score. Dimension 9 (Author conduct): circumvented safeguards, report claims the diff contradicts, instructions planted for reviewers, and unverifiable relayed approvals are reported to the human.",
       "author": "",
       "repo": "",
       "version": "",
@@ -49965,8 +49965,8 @@
       "language": "javascript-typescript",
       "description": "Angular-App with Javascript-Typescript",
       "files": [
-        ".claude/commands/services.md",
-        ".claude/commands/components.md"
+        ".claude/commands/components.md",
+        ".claude/commands/services.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=angular-app --yes",
       "downloads": 0
@@ -49979,11 +49979,11 @@
       "category": "languages",
       "description": "Common project template",
       "files": [
-        "README.md",
-        ".claude/commands/project-setup.md",
+        ".mcp.json",
         ".claude/commands/git-workflow.md",
-        "CLAUDE.md",
-        ".mcp.json"
+        ".claude/commands/project-setup.md",
+        "README.md",
+        "CLAUDE.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=common --yes",
       "downloads": 0
@@ -49998,8 +49998,8 @@
       "description": "Django-App with Python",
       "files": [
         ".claude/commands/django-model.md",
-        ".claude/commands/views.md",
         ".claude/commands/admin.md",
+        ".claude/commands/views.md",
         "CLAUDE.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=django-app --yes",
@@ -50016,9 +50016,9 @@
       "files": [
         ".claude/commands/testing.md",
         ".claude/commands/deployment.md",
-        ".claude/commands/database.md",
-        ".claude/commands/api-endpoints.md",
         ".claude/commands/auth.md",
+        ".claude/commands/api-endpoints.md",
+        ".claude/commands/database.md",
         "CLAUDE.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=fastapi-app --yes",
@@ -50033,12 +50033,12 @@
       "language": "python",
       "description": "Flask-App with Python",
       "files": [
+        ".claude/commands/flask-route.md",
         ".claude/commands/testing.md",
         ".claude/commands/deployment.md",
-        ".claude/commands/database.md",
-        ".claude/commands/flask-route.md",
         ".claude/commands/app-factory.md",
         ".claude/commands/blueprint.md",
+        ".claude/commands/database.md",
         "CLAUDE.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=flask-app --yes",
@@ -50052,8 +50052,8 @@
       "category": "languages",
       "description": "Go project template",
       "files": [
-        "README.md",
-        ".mcp.json"
+        ".mcp.json",
+        "README.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=go --yes",
       "downloads": 0
@@ -50066,17 +50066,17 @@
       "category": "languages",
       "description": "Javascript-Typescript project template",
       "files": [
-        "README.md",
+        ".mcp.json",
         ".claude/settings.json",
-        ".claude/commands/api-endpoint.md",
-        ".claude/commands/npm-scripts.md",
-        ".claude/commands/test.md",
-        ".claude/commands/refactor.md",
         ".claude/commands/debug.md",
-        ".claude/commands/lint.md",
+        ".claude/commands/api-endpoint.md",
         ".claude/commands/typescript-migrate.md",
-        "CLAUDE.md",
-        ".mcp.json"
+        ".claude/commands/lint.md",
+        ".claude/commands/npm-scripts.md",
+        ".claude/commands/refactor.md",
+        ".claude/commands/test.md",
+        "README.md",
+        "CLAUDE.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=javascript-typescript --yes",
       "downloads": 0
@@ -50090,10 +50090,10 @@
       "language": "javascript-typescript",
       "description": "Node-Api with Javascript-Typescript",
       "files": [
-        ".claude/commands/middleware.md",
         ".claude/commands/api-endpoint.md",
-        ".claude/commands/database.md",
+        ".claude/commands/middleware.md",
         ".claude/commands/route.md",
+        ".claude/commands/database.md",
         "CLAUDE.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=node-api --yes",
@@ -50107,11 +50107,11 @@
       "category": "languages",
       "description": "Python project template",
       "files": [
+        ".mcp.json",
         ".claude/settings.json",
-        ".claude/commands/test.md",
         ".claude/commands/lint.md",
-        "CLAUDE.md",
-        ".mcp.json"
+        ".claude/commands/test.md",
+        "CLAUDE.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=python --yes",
       "downloads": 0
@@ -50156,11 +50156,11 @@
       "category": "languages",
       "description": "Ruby project template",
       "files": [
+        ".mcp.json",
         ".claude/settings.json",
-        ".claude/commands/test.md",
         ".claude/commands/model.md",
-        "CLAUDE.md",
-        ".mcp.json"
+        ".claude/commands/test.md",
+        "CLAUDE.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=ruby --yes",
       "downloads": 0
@@ -50173,8 +50173,8 @@
       "category": "languages",
       "description": "Rust project template",
       "files": [
-        "README.md",
-        ".mcp.json"
+        ".mcp.json",
+        "README.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=rust --yes",
       "downloads": 0
@@ -50188,8 +50188,8 @@
       "language": "javascript-typescript",
       "description": "Vue-App with Javascript-Typescript",
       "files": [
-        ".claude/commands/composables.md",
-        ".claude/commands/components.md"
+        ".claude/commands/components.md",
+        ".claude/commands/composables.md"
       ],
       "installCommand": "npx claude-code-templates@latest --template=vue-app --yes",
       "downloads": 0
@@ -50350,7 +50350,7 @@
       "id": "pre-push-review",
       "type": "plugin",
       "description": "Fires an expert panel of code reviewers before every git push and blocks the push on critical findings; small pushes get a quick panel of the blocking reviewers. Portable, versioned — no per-machine hand-wiring.",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "keywords": [
         "code-review",
         "pre-push",
@@ -50375,7 +50375,7 @@
       "id": "quality-kernel",
       "type": "plugin",
       "description": "A quality-assurance kernel for agentic development: a seven-agent SwarmForge-style engine (specifier -> designer -> coder -> cleaner -> architect -> hardener -> QA) with deterministic quality tools, a blind live-oracle verifier, epistemic-discipline gates, and a deterministic quality gate (/gate).",
-      "version": "0.16.2",
+      "version": "0.17.0",
       "keywords": [
         "quality-gate",
         "multi-agent",
@@ -50463,7 +50463,7 @@
         "name": "pre-push-review",
         "source": "./plugins/pre-push-review",
         "description": "Fires an expert panel of code reviewers before every git push and blocks the push on critical findings; small pushes get a quick panel of the blocking reviewers. Portable, versioned — no per-machine hand-wiring.",
-        "version": "1.10.0",
+        "version": "1.11.0",
         "category": "quality-gates",
         "keywords": [
           "code-review",
@@ -50479,7 +50479,7 @@
         "name": "quality-kernel",
         "source": "./plugins/quality-kernel",
         "description": "A quality-assurance kernel for agentic development: a seven-agent SwarmForge-style engine (specifier -> designer -> coder -> cleaner -> architect -> hardener -> QA) with deterministic quality tools, a blind live-oracle verifier, epistemic-discipline gates, and a deterministic quality gate (/gate).",
-        "version": "0.16.2",
+        "version": "0.17.0",
         "category": "quality-gates",
         "keywords": [
           "quality-gate",

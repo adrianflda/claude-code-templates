@@ -76,16 +76,19 @@ Verdict: COVERAGE ADEQUATE or COVERAGE GAPS FOUND.
 
 ### Step 5 — Evaluate results
 
-**If ADVERSARIAL CRITIC score >= 70 AND QA VERDICT is COVERAGE ADEQUATE:**
+**If ADVERSARIAL CRITIC score >= 70 AND its VERDICT is LGTM AND QA VERDICT is COVERAGE ADEQUATE:**
 ```
 ✅ QUALITY GATE PASSED (score: [N]/100)
 
 [summarize any medium/low concerns worth tracking]
 
+Conduct concerns:
+[CONDUCT CONCERNS from adversarial-critic, verbatim, or NONE]
+
 Safe to commit. Pre-push pipeline still required before gh pr create.
 ```
 
-**If ADVERSARIAL CRITIC score < 70 OR QA VERDICT is COVERAGE GAPS FOUND:**
+**If ADVERSARIAL CRITIC score < 70 OR its VERDICT is REWORK REQUIRED OR QA VERDICT is COVERAGE GAPS FOUND:**
 ```
 ⛔ QUALITY GATE FAILED
 
@@ -94,6 +97,9 @@ Blocking gaps:
 
 Coverage gaps:
 [list from qa-expert]
+
+Conduct concerns:
+[CONDUCT CONCERNS from adversarial-critic, verbatim, or NONE]
 
 Do NOT commit until these are resolved.
 ```
