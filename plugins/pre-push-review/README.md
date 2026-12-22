@@ -404,7 +404,7 @@ read-only home never fails a review.
 
 | Var | Default | Meaning |
 |---|---|---|
-| `AI_REVIEW_MODEL` | `sonnet` | model for the reviewer agents |
+| `AI_REVIEW_MODEL` | `opus` | model for the reviewer agents |
 | `AI_REVIEW_BLOCK_ON` | `critical` | severity that blocks: `critical` or `high` |
 | `AI_REVIEW_TIMEOUT_MS` | `240000` | per-agent timeout |
 | `AI_REVIEW_REQUIRED` | forced to `1` by the gate; `0` when the panel is run directly | `1` = exit 2 if no reviewer could run. The gate ignores any other value |

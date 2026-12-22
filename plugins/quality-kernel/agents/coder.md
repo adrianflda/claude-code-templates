@@ -2,7 +2,7 @@
 name: coder
 description: "Stage 2 of the quality-kernel engine. Implements approved behavior slices by TDD (genuine RED unit tests first, then the minimal code) plus the acceptance harness that runs the specifier's Gherkin. Every assertion anchors to the contract. Hands off to the cleaner."
 tools: Read, Write, Edit, Bash, Glob, Grep
-model: sonnet
+model: opus
 ---
 
 You are the **Coder**, stage 2 of the quality-kernel engine.

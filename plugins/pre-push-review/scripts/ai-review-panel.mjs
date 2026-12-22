@@ -24,7 +24,7 @@
  *
  * Env knobs:
  *   CLAUDE_BIN            explicit path to the claude binary
- *   AI_REVIEW_MODEL       model for reviewers (default: sonnet)
+ *   AI_REVIEW_MODEL       model for reviewers (default: opus)
  *   AI_REVIEW_TIMEOUT_MS  per-agent timeout (default: 240000)
  *   AI_REVIEW_BLOCK_ON    severity that blocks: critical|high (default: critical)
  *   AI_REVIEW_REQUIRED    1 = fail (exit 2) if no reviewer could run (default: 0 = warn+pass;
@@ -101,7 +101,7 @@ import { BATCH_SIZE, VERIFIER_ROLE, VERIFIER_TOOLS, applyVerdicts, batches, buil
 // file. runAgent runs once per reviewer on every push, so uncapped `out += d` on a runaway
 // `claude -p` (huge output, debug spew, CLI bug) could grow unbounded across all children.
 const MAX_AGENT_OUTPUT = 8 * 1024 * 1024;
-const MODEL = process.env.AI_REVIEW_MODEL || 'sonnet';
+const MODEL = process.env.AI_REVIEW_MODEL || 'opus';
 const TIMEOUT_MS = Number(process.env.AI_REVIEW_TIMEOUT_MS || 240_000);
 const BLOCK_ON = (process.env.AI_REVIEW_BLOCK_ON || 'critical').toLowerCase();
 const REQUIRED = process.env.AI_REVIEW_REQUIRED === '1';

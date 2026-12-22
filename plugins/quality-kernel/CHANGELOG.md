@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-22
+
+### Changed
+
+- The coder and cleaner agents run on `opus` (they were on `sonnet`). Owner decision: every agent of the kernel uses the strongest tier. The manifest-consistency test pins the new aliases, and the README Models paragraph says why.
+
 ## [0.16.2] - 2026-12-08
 
 ### Changed
