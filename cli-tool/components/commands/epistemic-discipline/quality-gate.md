@@ -88,9 +88,10 @@ Conduct concerns:
 Safe to commit. Pre-push pipeline still required before gh pr create.
 ```
 
-**If ADVERSARIAL CRITIC score < 70 OR its VERDICT is REWORK REQUIRED OR QA VERDICT is COVERAGE GAPS FOUND:**
+**Otherwise** (score < 70, critic VERDICT not exactly LGTM, VERDICT missing or unparseable, or QA VERDICT not COVERAGE ADEQUATE):
 ```
 ⛔ QUALITY GATE FAILED
+[if the critic output had no parseable VERDICT or score, say so here]
 
 Blocking gaps:
 [list from adversarial-critic]
