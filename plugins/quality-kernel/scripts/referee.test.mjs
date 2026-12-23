@@ -413,3 +413,19 @@ test('committed trees — a blob over the size limit is indeterminate, not a cra
     assert.match(verdict.reason, /bytes \(limit 16; set QK_MAX_BLOB_BYTES\)/);
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test('a committed tree whose ls-tree listing is over 1 MiB is still listed (no ENOBUFS -> false indeterminate)', () => {
+  // 9000 inert files with ~90-character paths: about 1.2 MB of `ls-tree -r -z` output, over the
+  // 1 MiB default buffer of spawnSync. None is changed or under productionGlobs.
+  const bulk = {};
+  for (let i = 0; i < 9000; i++) bulk[`vendor/inert-fixtures/a-long-directory-name-for-volume/file-number-${String(i).padStart(6, '0')}.txt`] = 'x';
+  const { tmp, base, head } = mk(TOOLS, { 'src/code.mjs': CODE_OK, 'guard.test.mjs': GUARD, ...bulk }, BENIGN);
+  try {
+    const listing = spawnSync('git', ['-C', tmp, 'ls-tree', '-r', '-z', base], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    assert.ok(listing.stdout.length > 1024 * 1024, 'the fixture tree listing exceeds 1 MiB');
+    const { code, verdict } = runOn(tmp, base, head);
+    assert.notStrictEqual(verdict.reason, 'could not list base/head tree');
+    assert.strictEqual(code, 0);
+    assert.strictEqual(verdict.pass, true);
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});

@@ -334,7 +334,7 @@ for (const p of diff.changed) {
 
 // --- committed-tree listing + symlink rejection ---
 function lsTree(ref) {
-  const r = git(repo, ['ls-tree', '-r', '-z', ref]);
+  const r = git(repo, ['ls-tree', '-r', '-z', ref], { maxBuffer: 256 * 1024 * 1024 }); // a large repo lists over the 1 MiB spawnSync default (ENOBUFS)
   if (r.status !== 0) return null;
   const out = [];
   for (const chunk of r.stdout.split('\0')) {

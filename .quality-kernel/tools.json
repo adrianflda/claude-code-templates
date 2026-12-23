@@ -1,0 +1,11 @@
+{
+  "$comment": "Gate contract for this repository, read by qk-gate from the base ref (never from the worktree). Scoped to the plugins: the gate is used for plugin work; a change outside plugins/ and docs/agentic-harness/ (for example a catalog refresh) is reported indeterminate, which is the intended answer there. See plugins/quality-kernel/config/tools.example.json for every field.",
+  "verify": "node --test plugins/quality-kernel/scripts/*.test.mjs",
+  "productionGlobs": ["plugins/**", "docs/agentic-harness/**"],
+  "productionExclude": ["**/*.test.mjs", "**/*.test.js", "**/*.prop.mjs", "**/test-fixture.mjs"],
+  "testGlobs": ["**/*.test.mjs", "**/*.test.js", "**/*.prop.mjs", "**/test-fixture.mjs"],
+  "timeoutSeconds": 1200,
+  "acceptance": null,
+  "linkPaths": [],
+  "outputGlobs": []
+}
