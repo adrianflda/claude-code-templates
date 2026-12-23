@@ -1,0 +1,22 @@
+{
+  "$comment": "Critical surface for this repository: changes here force tier T1+ and require the blind breaker before merge. Chosen from what can weaken a safeguard: the guard plugins, the gate and journal machinery, the pre-push review, CI workflows and the harness contracts.",
+  "criticalGlobs": [
+    "plugins/aws-admin-guard/**",
+    "plugins/pr-draft-guard/**",
+    "plugins/pre-push-review/**",
+    "plugins/quality-kernel/scripts/**",
+    "plugins/quality-kernel/hooks/**",
+    "plugins/quality-kernel/commands/develop.md",
+    "plugins/quality-kernel/commands/forge.md",
+    "plugins/quality-kernel/commands/gate.md",
+    ".quality-kernel/**",
+    ".github/workflows/**",
+    "docs/agentic-harness/spec-*.md"
+  ],
+  "safeGlobs": [
+    "**/README.md",
+    "docs/**/*.html",
+    "**/*.css"
+  ],
+  "$safeGlobsNote": "Test files are not safe on purpose: a test change moves coverage."
+}

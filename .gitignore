@@ -87,4 +87,6 @@ service-account*.json
 
 # Build artifact: component content written directly to dashboard/public/
 docs/component-content/
-/.quality-kernel/
+/.quality-kernel/*
+!/.quality-kernel/tools.json
+!/.quality-kernel/critical-surface.json
