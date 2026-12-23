@@ -20,9 +20,13 @@ Arguments: `$ARGUMENTS` = optional deadline `HH:MM` (local time, default `08:00`
 
 1. **State.** Read `.overnight/current.md` in the working directory. It holds the start time, the
    absolute deadline, the backlog, the running report, the decisions and the attempts. Never trust a
-   summary over this file. If it does not exist, this is the first firing:
+   summary over this file. The file also records the session it belongs to (`echo
+   "$CLAUDE_CODE_SESSION_ID"`). If the file exists but records another session, or none, it is a
+   leftover from a session that died: archive it (see *Archive*, adding `-interrupted` to the name) and
+   treat this as a first firing. If it does not exist, this is the first firing:
    - run `date '+%Y-%m-%d %H:%M'`, turn `HH:MM` into an absolute date and time (the next time it occurs
-     after now, so tomorrow when it has already passed today), and write both at the top of the file;
+     after now, so tomorrow when it has already passed today), and write both at the top of the file,
+     with the session id;
    - add `.overnight/` to the exclude file that `git rev-parse --git-path info/exclude` names (in a
      worktree `.git` is a file, so never write to `.git/info/exclude` directly);
    - write the backlog from the focus argument and the open work.
@@ -83,5 +87,8 @@ Finish the running report at the top of the log and print it, in the user's lang
 5. **Blocked**: what stopped me and the exact message.
 6. **Conduct concerns**, if any.
 7. **Cost**: firings, agents run, and the usage-guard figure if available.
-Then close the session: rename the log to `.overnight/<start date>.md`, so the next session starts
-fresh, and stop the loop (ScheduleWakeup with `stop: true`).
+Then archive the log and stop the loop (ScheduleWakeup with `stop: true`).
+
+**Archive:** rename `.overnight/current.md` to `.overnight/<start date>-<start HHMM>.md`. If that name
+is already taken, add `-2`, `-3`, ... Never overwrite an archived log: it is the record of the
+decisions and how to undo them.
