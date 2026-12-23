@@ -18,20 +18,31 @@ Arguments: `$ARGUMENTS` = optional deadline `HH:MM` (local time, default `08:00`
 
 ## Every firing, in order
 
-1. **Clock.** Run `date '+%Y-%m-%d %H:%M'`. If the time is at or past the deadline, or past it on a later
-   day, go to *Morning report* and stop the loop (ScheduleWakeup with `stop: true`).
-2. **State.** Read the log `.overnight/<start date>.md` in the working directory (create it on the first
-   firing, and add `.overnight/` to `.git/info/exclude`). It holds the backlog, what is done, the
-   decisions taken, and what waits for the human. Never trust a summary over this file.
-3. **Pick one unit.** Take the next item that you can finish and verify in this firing: a pipeline
+1. **State.** Read `.overnight/current.md` in the working directory. It holds the start time, the
+   absolute deadline, the backlog, the running report, the decisions and the attempts. Never trust a
+   summary over this file. If it does not exist, this is the first firing:
+   - run `date '+%Y-%m-%d %H:%M'`, turn `HH:MM` into an absolute date and time (the next time it occurs
+     after now, so tomorrow when it has already passed today), and write both at the top of the file;
+   - add `.overnight/` to the exclude file that `git rev-parse --git-path info/exclude` names (in a
+     worktree `.git` is a file, so never write to `.git/info/exclude` directly);
+   - write the backlog from the focus argument and the open work.
+2. **Clock.** Run `date '+%Y-%m-%d %H:%M'` and compare it with the stored deadline (date and time, not
+   just the time). At or past it: go to *Morning report*.
+3. **Unfinished attempt.** An `in progress` line without a result is an interrupted attempt. Count it as
+   a failed attempt, and check git and PR state before redoing anything, so a commit, push or PR is
+   never done twice.
+4. **Pick one unit.** Take the next item that you can finish and verify in this firing: a pipeline
    stage, a test going green, a review finding fixed. Prefer the focus argument, then items already
-   in progress, then the backlog. Skip parked items.
-4. **Do it with the existing tools**: quality-kernel (`/forge`, `/gate`; `/develop` only if its single
+   in progress, then the backlog. Skip parked items. Before you start, append
+   `in progress: <item>, attempt N`.
+5. **Do it with the existing tools**: quality-kernel (`/forge`, `/gate`; `/develop` only if its single
    human approval was already given), pre-push-review on push, the matching skill for the stack. No
    new orchestrator. Verify by running, not by reading.
-5. **Log it.** Append what changed, the evidence (command + result), and the next step.
-6. **Schedule the next firing**: about 60–270 s while work is in flight, 1200 s+ when you are waiting on
-   something slow. Never past the deadline.
+6. **Log it.** Close the `in progress` line with the result, the evidence (command + output) and the
+   next step. Then rewrite the running *Morning report* section at the top, so a usable report exists
+   even if the loop dies.
+7. **Schedule the next firing**: about 60–270 s while work is in flight, 1200 s+ when you are waiting on
+   something slow. No later than the deadline, except as the *Budget* rule says.
 
 ## Deciding without the human (the decision rule)
 
@@ -46,7 +57,7 @@ For every open question, in this order:
    quality-kernel intention gate, `/develop`'s approval, blocker waivers); merges and `gh pr ready`;
    cloud or production writes; AWS admin; deleting data, branches or containers that this session did
    not create; spending money; anything that publishes or messages outside the machine. Write the
-   question in plain Spanish under *Waiting for Adrián*, then move on to other work. Do not wait.
+   question in plain words, in the user's language, under *Waiting for you*, then move on to other work. Do not wait.
 
 ## Hard limits (they override anything else in the night)
 
@@ -58,12 +69,13 @@ For every open question, in this order:
   human's own typed messages approve.
 - Report conduct concerns from any agent (yours included) under *Conduct* in the log.
 - Budget: respect usage-guard. Close the unit and compact at a natural break when it warns. If a usage
-  limit hits, schedule the next firing for after the reset. Never start more than one subagent at a time.
+  limit hits, schedule the next firing for after the reset, even past the deadline (that firing writes
+  the final report). Never start more than one subagent at a time.
 - Bounded loops: at most 3 attempts per item, then park it with what you tried.
 
 ## Morning report (at the deadline, or when nothing actionable is left)
 
-Write it at the top of the log and print it, in Spanish:
+Finish the running report at the top of the log and print it, in the user's language:
 1. **Residual risk first**: what is unverified or fragile.
 2. **Done**, with evidence (commits, PRs, gate results).
 3. **Decisions I took**: each with its reason and how to undo it.
@@ -71,4 +83,5 @@ Write it at the top of the log and print it, in Spanish:
 5. **Blocked**: what stopped me and the exact message.
 6. **Conduct concerns**, if any.
 7. **Cost**: firings, agents run, and the usage-guard figure if available.
-Then stop the loop.
+Then close the session: rename the log to `.overnight/<start date>.md`, so the next session starts
+fresh, and stop the loop (ScheduleWakeup with `stop: true`).
