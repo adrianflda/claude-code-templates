@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, realpa
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHECK, CHECK_FILE, writeGateConfig } from './run-journal/test-fixture.mjs';
+import { CHECK, CHECK_FILE, approvalFixture, writeGateConfig } from './run-journal/test-fixture.mjs';
 
 // INV-1 (spec-run-journal.v1.md §7): after kill -9 of the orchestrator at any phase, `resume` reports
 // exactly the tasks that were gate_green before the kill, each with its SHA reachable from its branch.
@@ -36,7 +36,9 @@ function fixture() {
     return { name, task, dir, wt: join(org, `${name}-wt`), base: g('rev-parse', 'HEAD').stdout.trim() };
   });
   writeGateConfig(org, REPOS.map((r) => r.name)); // resume re-runs the real gate (§5.3)
-  return { org, repos, log: join(org, 'orchestrator.log') };
+  // run_started needs a valid approval (spec-verifiable-approval.v1.md); `env` goes only to children.
+  const { home, env, approval } = approvalFixture(org); dirs.push(home);
+  return { org, repos, log: join(org, 'orchestrator.log'), env: { ...process.env, ...env }, approval };
 }
 
 // The orchestrator: before every step it prints `step <k>` and blocks on stdin; after a step succeeds
@@ -45,7 +47,7 @@ const ORCHESTRATOR = `
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, writeFileSync, readSync } from 'node:fs';
 import { join } from 'node:path';
-const [cli, org, run, log, at, reposJson] = process.argv.slice(2);
+const [cli, org, run, log, at, reposJson, approvalJson] = process.argv.slice(2);
 const repos = JSON.parse(reposJson);
 let k = 0; let seq = 0;
 const pause = () => { process.stdout.write('step ' + k + '\\n'); const b = Buffer.alloc(1); readSync(0, b); k++; };
@@ -56,7 +58,7 @@ const put = (record) => {
   seq++;
   appendFileSync(log, JSON.stringify({ append: record }) + '\\n');
 };
-put({ v: 1, type: 'run_started', run_id: run, plan_ref: 'plan.md', repos: repos.map((r) => ({ name: r.name, base_sha: r.base })) });
+put({ v: 1, type: 'run_started', run_id: run, plan_ref: 'plan.md', repos: repos.map((r) => ({ name: r.name, base_sha: r.base })), approval: JSON.parse(approvalJson) });
 for (const r of repos) {
   const t = { v: 1, type: 'task', task_id: r.task, repo: r.name, branch: 'feat/a', worktree: r.name + '-wt' };
   put({ ...t, state: 'pending' });
@@ -78,7 +80,7 @@ const STEPS = 1 + REPOS.length * 5; // run_started + (pending, in_progress, comm
 // step killAt (killAt === STEPS: it runs to completion).
 function runUntil(f, script, killAt) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [script, CLI, f.org, RUN, f.log, AT, JSON.stringify(f.repos)], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [script, CLI, f.org, RUN, f.log, AT, JSON.stringify(f.repos), JSON.stringify(f.approval)], { stdio: ['pipe', 'pipe', 'pipe'], env: f.env });
     let buf = ''; let err = '';
     child.stderr.on('data', (d) => { err += d; });
     child.stdout.on('data', (d) => {
@@ -110,7 +112,7 @@ for (let killAt = 0; killAt <= STEPS; killAt++) {
     const greens = log.filter((e) => e.append?.state === 'gate_green').map((e) => e.append.task_id).sort();
     const committedIds = new Set(log.filter((e) => e.append?.state === 'committed').map((e) => e.append.task_id));
     const orphans = log.filter((e) => e.commit && !committedIds.has(e.commit)).map((e) => ({ task_id: e.commit, kind: 'orphan_commits', commits: [e.sha] }));
-    const r = spawnSync(process.execPath, [CLI, 'resume', '--org', f.org, '--run', RUN], { encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [CLI, 'resume', '--org', f.org, '--run', RUN], { encoding: 'utf8', env: f.env });
 
     if (!log.some((e) => e.append?.type === 'run_started')) {
       assert.strictEqual(r.status, 2, `no run_started confirmed: resume is indeterminate: ${r.stdout}`);

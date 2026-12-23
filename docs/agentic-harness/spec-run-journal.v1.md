@@ -39,7 +39,7 @@ gate), worktrees as real, non-symlinked sibling directories whose git common dir
 
 | `type` | Fields | Written when |
 |---|---|---|
-| `run_started` | `run_id`, `plan_ref` (approved plan file), `repos: [{name, base_sha}]` | after the human approves the plan |
+| `run_started` | `run_id`, `plan_ref` (approved plan file), `repos: [{name, base_sha}]`, `approval` (required on append, optional on fold; delta: `spec-verifiable-approval.v1.md` §3.1) | after the human approves the plan |
 | `task` | `task_id`, `repo`, `branch`, `worktree`, `state`, `head_sha?`, `gate?: {exit, at}`, `reason?` | on every state transition |
 
 `worktree` is required on every `task` record. `head_sha` is required from `committed` on, and a gate

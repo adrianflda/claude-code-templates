@@ -5,7 +5,8 @@ import { closeSync, constants as fsc, fstatSync, fsyncSync, ftruncateSync, linkS
 import { join } from 'node:path';
 import { git } from './git.mjs';
 import { classifyLock, createExclusive, processStart, readLock } from '../process-safety/gate-session.mjs';
-import { emptyState, fold, validate } from './schema.mjs';
+import { emptyState, fold, isObj, validate } from './schema.mjs';
+import { appendRefusal } from './approval.mjs';
 
 export const RUN_ID = /^[0-9a-f]{16}$/;
 const MAX_JOURNAL = 16 * 1024 * 1024;
@@ -92,58 +93,107 @@ function lock(dir, runId) {
   }
 }
 
-// Append `record` if the journal holds exactly `expectSeq` records and `record` validates.
-// -> { code: 0, seq } | { code: 2, error } (invalid) | { code: 3, error } (conflict).
-// `beforeWrite` is a test seam: it runs while the lock is held, after every check but the ownership one.
-export function append(org, runId, expectSeq, record, { beforeWrite } = {}) {
-  const line = `${JSON.stringify(record)}\n`;
-  if (Buffer.byteLength(line) > MAX_RECORD) return { code: 2, error: 'record too large' };
-  // §2: the org folder holds repos, it is never inside one (the journal must not land in a tracked tree).
-  // Only git's own "not a git repository" answer clears it; any other failure (unreadable or unsupported
-  // repo, dubious ownership, git missing) could be a repo it failed to read: refused (fail closed).
+// null when `record` may follow `state`, else { code: 2, error[, reason] }. A run_started is checked
+// field by field first (no reason), then its approval (spec-verifiable-approval.v1.md §3.6, a reason).
+function recordError(org, record, state, runId, env) {
+  if (!isObj(record) || record.type !== 'run_started') {
+    const why = validate(record, state, runId);
+    return why ? { code: 2, error: why } : null;
+  }
+  const { approval: _a, ...fields } = record;
+  const why = validate(fields, state, runId);
+  if (why) return { code: 2, error: why };
+  const refused = appendRefusal(org, record, env);
+  return refused ? { code: 2, ...refused } : null;
+}
+
+// §2: the org folder holds repos, it is never inside one (the journal must not land in a tracked tree).
+// Only git's own "not a git repository" answer clears it; any other failure (unreadable or unsupported
+// repo, dubious ownership, git missing) could be a repo it failed to read: refused (fail closed).
+const gitAnswer = (r) => (r.stderr || '').trim() || `exit ${r.status}`;
+function orgInRepoError(org) {
   const inRepo = git(org, ['rev-parse', '--git-dir']);
   if (inRepo.error) return { code: 2, error: `cannot run git to check ${org}: ${inRepo.error.message}` };
   if (inRepo.status === 0) return { code: 2, error: `${org} is inside a git repository, not an org folder — refused` };
   if (inRepo.status !== 128 || !/not a git repository/i.test(inRepo.stderr || '')) {
-    return { code: 2, error: `cannot tell whether ${org} is inside a git repository (${(inRepo.stderr || '').trim() || `exit ${inRepo.status}`}) — refused` };
+    return { code: 2, error: `cannot tell whether ${org} is inside a git repository (${gitAnswer(inRepo)}) — refused` };
   }
-  // A first append that cannot succeed must not leave a run directory behind (it would be listed as open).
-  if (!runDir(org, runId, false)) {
-    if (expectSeq !== 0) return { code: 3, error: `expected seq ${expectSeq}, journal has 0` };
-    const why = validate(record, emptyState(), runId);
-    if (why) return { code: 2, error: why };
-  }
+  return null;
+}
+
+// A first append that cannot succeed must not leave a run directory behind (it would be listed as open).
+function firstAppendError(org, runId, expectSeq, record, env) {
+  if (runDir(org, runId, false)) return null;
+  if (expectSeq !== 0) return { code: 3, error: `expected seq ${expectSeq}, journal has 0` };
+  return recordError(org, record, emptyState(), runId, env);
+}
+
+// Every check made before the lock is taken, in order: null or the refusal.
+function unlockedError(org, runId, expectSeq, record, env, line) {
+  if (Buffer.byteLength(line) > MAX_RECORD) return { code: 2, error: 'record too large' };
+  return orgInRepoError(org) || firstAppendError(org, runId, expectSeq, record, env);
+}
+
+// The checks made under the lock against the journal as it is now (`folded`): null or the refusal.
+function lockedError(org, runId, expectSeq, record, env, folded) {
+  if (folded.error) return { code: 2, error: `journal is corrupt: ${folded.error}` };
+  if (folded.seq !== expectSeq) return { code: 3, error: `expected seq ${expectSeq}, journal has ${folded.seq}` };
+  return recordError(org, record, folded.state, runId, env);
+}
+
+// Writes `line` after the `folded` journal at `path` and fsyncs it: null or the refusal.
+function writeLine(path, folded, line) {
+  const fd = openSync(path, fsc.O_WRONLY | fsc.O_APPEND | fsc.O_CREAT | fsc.O_NOFOLLOW | fsc.O_NONBLOCK, 0o600);
+  try {
+    if (!fstatSync(fd).isFile()) return { code: 2, error: 'journal is not a regular file — refused' };
+    // §4: a torn tail (crash mid-write) is cut back to the byte after the last complete line.
+    if (folded.tornTail) ftruncateSync(fd, folded.completeBytes);
+    const bytes = Buffer.from(line);
+    if (writeSync(fd, bytes) !== bytes.length) {
+      ftruncateSync(fd, folded.completeBytes); // a short write leaves nothing behind
+      return { code: 2, error: 'short write (disk full?) — nothing written' };
+    }
+    try { fsyncSync(fd); } catch (e) {
+      return { code: 2, error: `record written but not confirmed durable (fsync: ${e.code || e.message}) — fold before retrying` };
+    }
+    return null;
+  } finally { closeSync(fd); }
+}
+
+// The write, once every check passed and while the lock `held` is held: { code: 0, seq } or the refusal.
+function commit(org, runId, dir, held, folded, line) {
+  if (!held.owned()) return { code: 3, error: 'journal lock was lost before writing — nothing written' };
+  // A journal the reader would refuse must never be written: refuse the record instead (§4).
+  if (folded.completeBytes + Buffer.byteLength(line) > MAX_JOURNAL) return { code: 2, error: 'journal is full (16 MiB) — record refused' };
+  const created = folded.seq === 0 && !folded.tornTail;
+  const failed = writeLine(journalPath(org, runId), folded, line);
+  if (failed) return failed;
+  if (created) fsyncDir(dir);
+  return { code: 0, seq: folded.seq + 1 };
+}
+
+// Append `record` if the journal holds exactly `expectSeq` records and `record` validates.
+// -> { code: 0, seq } | { code: 2, error[, reason] } (invalid) | { code: 3, error } (conflict).
+// `beforeWrite` is a test seam: it runs while the lock is held, after every check but the ownership one.
+export function append(org, runId, expectSeq, record, { beforeWrite, env = process.env } = {}) {
+  const line = `${JSON.stringify(record)}\n`;
+  const early = unlockedError(org, runId, expectSeq, record, env, line);
+  if (early) return early;
   const dir = runDir(org, runId, true);
   const held = lock(dir, runId);
   if (!held) return { code: 3, error: 'journal lock busy' };
   try {
-    const folded = loadRun(org, runId);
-    if (folded.error) return { code: 2, error: `journal is corrupt: ${folded.error}` };
-    if (folded.seq !== expectSeq) return { code: 3, error: `expected seq ${expectSeq}, journal has ${folded.seq}` };
-    const why = validate(record, folded.state, runId);
-    if (why) return { code: 2, error: why };
-    beforeWrite?.();
-    if (!held.owned()) return { code: 3, error: 'journal lock was lost before writing — nothing written' };
-    // A journal the reader would refuse must never be written: refuse the record instead (§4).
-    if (folded.completeBytes + Buffer.byteLength(line) > MAX_JOURNAL) return { code: 2, error: 'journal is full (16 MiB) — record refused' };
-    const created = folded.seq === 0 && !folded.tornTail;
-    const fd = openSync(journalPath(org, runId), fsc.O_WRONLY | fsc.O_APPEND | fsc.O_CREAT | fsc.O_NOFOLLOW | fsc.O_NONBLOCK, 0o600);
-    try {
-      if (!fstatSync(fd).isFile()) return { code: 2, error: 'journal is not a regular file — refused' };
-      // §4: a torn tail (crash mid-write) is cut back to the byte after the last complete line.
-      if (folded.tornTail) ftruncateSync(fd, folded.completeBytes);
-      const bytes = Buffer.from(line);
-      if (writeSync(fd, bytes) !== bytes.length) {
-        ftruncateSync(fd, folded.completeBytes); // a short write leaves nothing behind
-        return { code: 2, error: 'short write (disk full?) — nothing written' };
-      }
-      try { fsyncSync(fd); } catch (e) {
-        return { code: 2, error: `record written but not confirmed durable (fsync: ${e.code || e.message}) — fold before retrying` };
-      }
-    } finally { closeSync(fd); }
-    if (created) fsyncDir(dir);
-    return { code: 0, seq: folded.seq + 1 };
+    return appendLocked(org, runId, expectSeq, record, { beforeWrite, env, dir, held, line });
   } finally { held.release(); }
+}
+
+// The part of append that runs while the lock `held` is held.
+function appendLocked(org, runId, expectSeq, record, { beforeWrite, env, dir, held, line }) {
+  const folded = loadRun(org, runId);
+  const refused = lockedError(org, runId, expectSeq, record, env, folded);
+  if (refused) return refused;
+  beforeWrite?.();
+  return commit(org, runId, dir, held, folded, line);
 }
 
 // A new file's directory entry is durable only once its directory is fsynced.
