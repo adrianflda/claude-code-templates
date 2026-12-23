@@ -33,7 +33,7 @@ claude plugin install dev-toolbox@adrianflda-claude-code-templates
 | LLM agents, tool design, MCP servers, prompt caching, OpenAI docs, voice agents | `ai-agents-architect`, `agent-tool-builder`, `/dev-toolbox:mcp-builder`, `prompt-caching`, `openai-docs`, `voice-ai-development` | this plugin |
 | Test plans and regression suites | `/dev-toolbox:qa-test-planner` | this plugin |
 | A structured debate before a costly decision | `think-tank` | this plugin |
-| An unattended work session until a deadline (default 08:00), with a morning report | `/dev-toolbox:overnight` (run as `/loop /dev-toolbox:overnight 08:00`) | this plugin |
+| An unattended work session until a deadline (default 08:00) on what the session is already doing, with a morning report | `/dev-toolbox:overnight [HH:MM] [instructions]` | this plugin |
 | Isolated work on a branch | `using-git-worktrees` | this plugin |
 
 A name written `/dev-toolbox:<name>` runs only when the user types it
