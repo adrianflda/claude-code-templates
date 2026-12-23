@@ -83,7 +83,7 @@ const isIsoMs = (s) => {
 };
 
 const isFileCount = (files) => Array.isArray(files) && files.length >= 1 && files.length <= 100;
-const isApprovedFile = (f) => exactKeys(f, ['path', 'sha256']) && HEX64.test(f.sha256 ?? '') && isApprovedPath(f.path);
+const isApprovedFile = (f) => exactKeys(f, ['path', 'sha256']) && typeof f.sha256 === 'string' && HEX64.test(f.sha256) && isApprovedPath(f.path);
 // Entry `i` of approval.files, checked in list order (its shape, then its order after entry i - 1).
 function fileEntryError(files, i) {
   if (!isApprovedFile(files[i])) return 'each approval file must be { path: <org-relative path>, sha256: <64 lowercase hex> }';

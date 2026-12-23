@@ -295,6 +295,7 @@ const APPEND_EXTRA = [
   ['check 2: a duplicated file', (f, rec) => { rec.approval.files.push(rec.approval.files[1]); }, 'shape'],
   ['check 2: files without plan_ref', (f, rec) => { rec.approval.files = rec.approval.files.filter((x) => x.path !== 'plan.md'); }, 'shape'],
   ['check 2: a file entry with an extra key', (f, rec) => { rec.approval.files[0].x = 1; }, 'shape'],
+  ['check 2: a file sha256 that is an array, not a string', (f, rec) => { rec.approval.files[0].sha256 = [rec.approval.files[0].sha256]; }, 'shape'],
   ['check 2: a file path with ".."', (f, rec) => { rec.approval.files[0].path = '../design.md'; }, 'shape'],
   ['check 2: transcript with three segments', (f, rec) => { rec.approval.transcript = 'a/proj/s1.jsonl'; }, 'shape'],
   ['check 2: transcript with a ".." segment', (f, rec) => { rec.approval.transcript = '../s1.jsonl'; }, 'shape'],
@@ -608,6 +609,18 @@ test('VA-10 / run-journal: the Start rule folds before treating an exit 2 withou
   assert.match(start, /Exit 2 with a\s+`reason`[^]*ask the human again/);
   assert.match(start, /Exit 2 without a\s+`reason`[^]*`fold`/);
   assert.doesNotMatch(start, /Exit 2: show the/);
+});
+
+// spec-run-journal.v1.md §append: exit 3 is also "journal lock busy" and "lock was lost before
+// writing — nothing written". A resume then finds no run_started, so exit 3 must fold first too.
+test('VA-10 / run-journal: the Start rule folds before treating an exit 3 as written', () => {
+  const t = developText();
+  const i = t.indexOf('- **Start**');
+  const start = t.slice(i, t.indexOf('- **Every task transition**', i));
+  const e3 = start.slice(start.indexOf('Exit 3'));
+  assert.ok(e3.length > 0, 'the Start rule names exit 3');
+  assert.match(e3, /^Exit 3[^]*?`fold`[^]*?`resume`/);
+  assert.match(e3, /`seq` 0[^]*?append\s+again\s+on\s+that\s+same\s+run\s+id/);
 });
 
 test('VA-10 / VA-11: Phase 3 runs approve before run_started; resume stops on the two approval kinds', () => {

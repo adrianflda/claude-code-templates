@@ -103,10 +103,13 @@ Spec: `docs/agentic-harness/spec-run-journal.v1.md`. `J="${CLAUDE_PLUGIN_ROOT}/s
   `reason`: the approval was refused and nothing was written; show the `reason`, build nothing, and
   ask the human again (Phase 2). Exit 2 without a `reason` is not always "nothing written" (a failed
   fsync leaves the record there: "fold before retrying"): first run `fold` on that same run id. If it
-  shows the `run_started` (`seq` 1), handle it as exit 3; if not (`seq` 0), fix the error and append
-  again on that same run id with the same approval. Exit 3: run `resume` on that same run
-  id; continue that run only if it exits 0, otherwise stop and report as in "Resuming a run" below.
-  Never ask again or start a second run id for that approval. Tell the human the run id and the org
+  shows the `run_started` (`seq` 1), run `resume` as below; if not (`seq` 0), fix the error and append
+  again on that same run id with the same approval. Exit 3 is not always "written" either (a busy or
+  lost lock writes nothing): first run `fold` on that same run id. If it shows the `run_started`
+  (`seq` 1), run `resume` on that same run id and continue that run only if it exits 0, otherwise stop
+  and report as in "Resuming a run" below. If not (`seq` 0), wait a moment and append again on that
+  same run id with the same approval, at most 3 times, then stop and report. Never ask again or start
+  a second run id for that approval. Tell the human the run id and the org
   folder: they are what a resume needs.
 - **Every task transition** is one append, in this order only: `pending` → `in_progress` →
   `committed` (with `head_sha`) → `gate_green` / `gate_red` (with `gate: {exit, at}` from the gate run on
