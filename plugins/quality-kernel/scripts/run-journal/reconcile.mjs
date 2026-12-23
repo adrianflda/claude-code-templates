@@ -7,9 +7,13 @@ import { join } from 'node:path';
 import { orgRepoDir } from '../org.mjs';
 import { git as journalGit } from './git.mjs';
 import { regate } from './regate.mjs';
+import { resumeDivergences } from './approval.mjs';
 
 // Thrown for anything that makes the verdict unverifiable (exit 2), as opposed to a divergence (exit 1).
-export class Indeterminate extends Error {}
+// `reason` is a spec-verifiable-approval.v1.md §3.6 reason when an approval check is what failed.
+export class Indeterminate extends Error {
+  constructor(message, reason) { super(message); if (reason) this.reason = reason; }
+}
 
 // Runs git and returns { status, out } only for the exit codes the caller declares as answers
 // (`answers`, default [0]); anything else — a crash, a signal, a broken repo — is Indeterminate.
@@ -129,20 +133,34 @@ function unknownTaskCommits(state, dirs, bases) {
   return [...found.keys()].sort().map((id) => ({ task_id: id, kind: 'orphan_commits', commits: [...found.get(id)] }));
 }
 
+// The divergences of the run's approval (spec-verifiable-approval.v1.md §3.6); throws Indeterminate.
+function approvalCheck(org, approval, env) {
+  const r = resumeDivergences(org, approval, env);
+  if (r.indeterminate) throw new Indeterminate(r.indeterminate.error, r.indeterminate.reason);
+  return r.divergences;
+}
+
+// Files task `t` in `plan` by what checkTask found (`r`), else by its journaled state.
+function fileTask(plan, t, r) {
+  if (r.divergence) plan.divergences.push(r.divergence);
+  else if (r.blocked) plan.blocked.push(r.blocked);
+  else if (t.state === 'gate_green') plan.done.push(t.task_id);
+  else if (t.state === 'blocked') plan.blocked.push({ task_id: t.task_id, reason: t.reason || 'journaled' });
+  else plan.continue.push(t.task_id);
+}
+
 // -> { done, continue, blocked: [{ task_id, reason }], divergences, regate } ; throws Indeterminate.
 // The re-gate (§5.3) runs only on a run git found consistent (`regate: null` = not run).
-export function reconcile(org, state) {
+// The approval is re-verified first (spec-verifiable-approval.v1.md VA-06): its divergences come before
+// the task ones, and any of them means no re-gate.
+export function reconcile(org, state, env = process.env) {
   if (!state.run) throw new Indeterminate('journal has no run_started');
+  const approvalDivergences = approvalCheck(org, state.run.approval, env);
   const dirs = resolveRepos(org, state.run.repos);
   const bases = Object.fromEntries(state.run.repos.map((r) => [r.name, r.base_sha]));
-  const plan = { done: [], continue: [], blocked: [], divergences: [] };
+  const plan = { done: [], continue: [], blocked: [], divergences: [...approvalDivergences] };
   for (const t of Object.values(state.tasks).sort((a, b) => a.task_id.localeCompare(b.task_id))) {
-    const r = checkTask(org, t, dirs[t.repo], bases[t.repo]);
-    if (r.divergence) plan.divergences.push(r.divergence);
-    else if (r.blocked) plan.blocked.push(r.blocked);
-    else if (t.state === 'gate_green') plan.done.push(t.task_id);
-    else if (t.state === 'blocked') plan.blocked.push({ task_id: t.task_id, reason: t.reason || 'journaled' });
-    else plan.continue.push(t.task_id);
+    fileTask(plan, t, checkTask(org, t, dirs[t.repo], bases[t.repo]));
   }
   plan.divergences.push(...unknownTaskCommits(state, dirs, bases));
   plan.regate = null;

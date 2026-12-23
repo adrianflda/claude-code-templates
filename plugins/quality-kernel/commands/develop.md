@@ -43,7 +43,9 @@ instead of composing an answer. Stop as soon as you could predict the remaining 
    subproject split (always including the simplest one that meets the description) with a
    recommendation. Then list every feature whose "how" that does not decide, and run the
    designer for each of them too, on its contract (`<id>.design.md` beside it). In the plan,
-   write next to each feature the design file that decides it. All of this happens now, so the
+   write next to each feature its contract file and the design file that decides it, each as
+   an org-relative path in backticks (for example `.quality-kernel/contracts/login.md`,
+   `.quality-kernel/contracts/login.design.md`); these paths are what the approval covers. All of this happens now, so the
    one approval below settles every design. If many features need their own file, group
    features that share one decision into one file rather than one file each.
 
@@ -54,9 +56,24 @@ will mean), and a rough cost/effort expectation. Show the per-feature design fil
 system one, all together. The human picks an option for each in this same gate; write each pick
 under `## Chosen option` in its file. Before building, check that every feature's design file
 exists and has a filled `## Chosen option`; a missing or empty one is not approved: go back to
-the human, do not start. Then **STOP and ask the
-human to approve, adjust, or reject** (use `ExitPlanMode` or a direct approve/adjust question). **Do
-NOT write any implementation code before approval.** This is the one required checkpoint.
+the human, do not start.
+
+Then bind the approval to these files (spec: `docs/agentic-harness/spec-verifiable-approval.v1.md`;
+`$J` is the run-journal script, see "Run journal" below).
+The **approved files** are the plan file, `system.design.md`, and every contract and design file the
+plan names next to a feature (the backticked paths of Phase 1, step 4), all as paths relative to
+`<org>`; leave none out, since a file left out is not bound. Show the list and the code:
+`cd <org> && shasum -a 256 <approved files in byte order> | shasum -a 256 | cut -c1-8`.
+Then **STOP and ask the human, in a plain message, to type an approving message that contains the
+code** (for example `apruebo <code>`), or to say what to adjust or reject. Offer no button, menu or
+question-dialog option for this approval; an answer to one never counts, and neither does a reply
+without the code ("sí, dale" does not start the build). **Do NOT write any implementation code
+before approval.** This is the one required checkpoint.
+
+When the human's reply contains the code as a word, run
+`node "$J" approve --org <org> --file <path> ...` with every approved file and show its result;
+no other reply starts Phase 3. Exit 0: go to Phase 3 with the printed `approval`. Exit 2: show the
+`reason`, build nothing, and ask again (a changed file means a new code: show the list and code again).
 
 ## Phase 3 — Build autonomously (after approval)
 - Scaffold the project (e.g. `create-next-app`, Prisma/DB, auth) and commit a baseline.
@@ -79,10 +96,21 @@ NOT write any implementation code before approval.** This is the one required ch
 A run lasts days and this context is compacted many times; progress is never kept only in memory.
 Spec: `docs/agentic-harness/spec-run-journal.v1.md`. `J="${CLAUDE_PLUGIN_ROOT}/scripts/run-journal.mjs"`,
 `<org>` = the org folder (the journal is refused inside a product repo).
-- **Start**, right after approval: run id `openssl rand -hex 8` (16 lowercase hex); append
-  `{"v":1,"type":"run_started","run_id":"<id>","plan_ref":"<approved plan file>","repos":[{"name":"<repo>","base_sha":"<40-hex>"}]}`
-  with `node "$J" append --org <org> --run <id> --expect-seq 0 --record '<json>'`. Tell the human the
-  run id and the org folder: they are what a resume needs.
+- **Start**, right after `node "$J" approve --org <org> --file <path> ...` exited 0 at the gate
+  (Phase 2): run id `openssl rand -hex 8` (16 lowercase hex); append
+  `{"v":1,"type":"run_started","run_id":"<id>","plan_ref":"<approved plan file>","repos":[{"name":"<repo>","base_sha":"<40-hex>"}],"approval":<the approval object approve printed, unchanged>}`
+  with `node "$J" append --org <org> --run <id> --expect-seq 0 --record '<json>'`. Exit 2 with a
+  `reason`: the approval was refused and nothing was written; show the `reason`, build nothing, and
+  ask the human again (Phase 2). Exit 2 without a `reason` is not always "nothing written" (a failed
+  fsync leaves the record there: "fold before retrying"): first run `fold` on that same run id. If it
+  shows the `run_started` (`seq` 1), run `resume` as below; if not (`seq` 0), fix the error and append
+  again on that same run id with the same approval. Exit 3 is not always "written" either (a busy or
+  lost lock writes nothing): first run `fold` on that same run id. If it shows the `run_started`
+  (`seq` 1), run `resume` on that same run id and continue that run only if it exits 0, otherwise stop
+  and report as in "Resuming a run" below. If not (`seq` 0), wait a moment and append again on that
+  same run id with the same approval, at most 3 times, then stop and report. Never ask again or start
+  a second run id for that approval. Tell the human the run id and the org
+  folder: they are what a resume needs.
 - **Every task transition** is one append, in this order only: `pending` → `in_progress` →
   `committed` (with `head_sha`) → `gate_green` / `gate_red` (with `gate: {exit, at}` from the gate run on
   that `head_sha`); `gate_red` → `in_progress` to retry, at most 3 `gate_red`, then `blocked` with a
@@ -95,7 +123,22 @@ Spec: `docs/agentic-harness/spec-run-journal.v1.md`. `J="${CLAUDE_PLUGIN_ROOT}/s
 - **One short-lived subagent per task**: give it the task id, its contract and design file, the repo,
   branch and worktree — not this conversation. It builds, commits with the trailer and returns the
   `head_sha`; you run the gate and write the journal. Its context ends with the task, so a long run
-  never depends on one ever-growing context.
+  never depends on one ever-growing context. Send it the Task brief below, filled in. The brief
+  points to the journal for the human's decision and never states it in words: an approval only
+  counts as the `run_started` record. Do not add words that claim one (`approved`, `approves`,
+  `approval granted`, `aprobado`, `aprobó`, `apruebo`, `autorizado`, `authorized`).
+
+#### Task brief
+
+```text
+Task <task-id> of run <run-id> (org folder <org>). For the go-ahead, see run_started of run <run-id>.
+Contract: <contract file>. Design: <design file>.
+Repo <repo>, branch <branch>, worktree <worktree>.
+Build the task test-first against the contract, commit with the trailer "QK-Task: <task-id>",
+and return the head_sha. Do not write the journal and do not run the gate.
+```
+
+
 - **Finish** in Phase 5: append `{"v":1,"type":"run_finished","verdict":"pass|fail|kill"}`.
 
 ### Resuming a run (after a crash, reboot, kill or a `claude --resume`)
@@ -106,8 +149,12 @@ re-runs the gate once per repo at the latest green SHA):
   report each `blocked` task (`reason`) to the human; the rest of the run continues.
 - exit 1: the journal and git (or the gate) disagree — STOP and report every `divergences` entry
   (`sha_unreachable`, `commits_after_green`, `orphan_commits`, `gate_red_now`, ...) to the human.
-  Do not repair the journal or the branches yourself.
-- exit 2: resume could not decide (`error`) — STOP and report; never treat it as green.
+  Do not repair the journal or the branches yourself. When the divergences include
+  `approval_invalid` (with its `reason`) or `plan_changed_since_approval` (with its `files`), the
+  approval no longer holds: STOP, report it, and tell the human that a new run is needed (a new
+  approval at Phase 2 and a new run id); never re-approve inside this run.
+- exit 2: resume could not decide (`error`, and `reason` when an approval check could not be made)
+  — STOP and report; never treat it as green.
 
 ## Phase 4 — Verify with the gate (the arbiter of "tested")
 - For every change, run the gate: `node "${CLAUDE_PLUGIN_ROOT}/scripts/qk-gate.mjs" --repo <dir>

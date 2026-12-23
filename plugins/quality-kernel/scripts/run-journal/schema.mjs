@@ -25,7 +25,7 @@ const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
 const TASK_ID = /^[A-Za-z0-9._-]{1,64}$/;
 const BRANCH = /^(?!-)(?!.*\.\.)(?!.*\/\/)[A-Za-z0-9._/-]{1,200}(?<![/.])$/;
 const KEYS = {
-  run_started: ['v', 'type', 'run_id', 'plan_ref', 'repos'],
+  run_started: ['v', 'type', 'run_id', 'plan_ref', 'repos', 'approval'],
   task: ['v', 'type', 'task_id', 'repo', 'branch', 'worktree', 'state', 'head_sha', 'gate', 'reason'],
   decision: ['v', 'type', 'task_id', 'ref'],
   run_finished: ['v', 'type', 'verdict'],
@@ -35,7 +35,7 @@ export const emptyState = () => ({ run: null, tasks: {}, finished: null });
 const shortText = (s, max = 500) => typeof s === 'string' && s.length > 0 && s.length <= max;
 // Own tasks only: a task id such as `constructor` must not resolve to an inherited property.
 const taskOf = (state, id) => (Object.hasOwn(state.tasks, id) ? state.tasks[id] : undefined);
-const isObj = (o) => Boolean(o) && typeof o === 'object' && !Array.isArray(o);
+export const isObj = (o) => Boolean(o) && typeof o === 'object' && !Array.isArray(o);
 
 function shapeError(r) {
   if (!isObj(r) || r.v !== 1 || !Object.hasOwn(KEYS, r.type)) return 'record must be an object with v: 1 and a known type';
@@ -43,16 +43,77 @@ function shapeError(r) {
   return extra.length ? `unknown field(s) for ${r.type}: ${extra.join(', ')}` : null;
 }
 
+const isRepo = (x) => isObj(x) && isRepoName(x.name) && SHA.test(x.base_sha || '') && Object.keys(x).length === 2;
+function reposError(repos) {
+  if (!Array.isArray(repos) || repos.length === 0) return 'repos must be a non-empty list';
+  if (!repos.every(isRepo)) return 'each repo must be { name: <plain sibling name>, base_sha: <sha> }';
+  const names = repos.map((x) => x.name);
+  return new Set(names).size !== names.length ? 'repo names must be unique' : null;
+}
+
 function runStartedError(r, state, runId) {
   if (state.run) return 'run_started may appear only once';
   if (r.run_id !== runId) return `run_id must be ${runId}`;
   if (!shortText(r.plan_ref)) return 'plan_ref must be a non-empty string';
-  if (!Array.isArray(r.repos) || r.repos.length === 0) return 'repos must be a non-empty list';
-  const names = r.repos.map((x) => x && x.name);
-  if (!r.repos.every((x) => isObj(x) && isRepoName(x.name) && SHA.test(x.base_sha || '') && Object.keys(x).length === 2)) {
-    return 'each repo must be { name: <plain sibling name>, base_sha: <sha> }';
+  const repos = reposError(r.repos);
+  if (repos) return repos;
+  // spec-verifiable-approval.v1.md VA-07: a journal written before approvals existed still folds.
+  return Object.hasOwn(r, 'approval') ? approvalShapeError(r) : null;
+}
+
+// ---- spec-verifiable-approval.v1.md §3.1-§3.2: the shape of run_started.approval (syntax only, no disk) ----
+const APPROVAL_KEYS = ['code', 'files', 'plan_hash', 'quote', 'transcript', 'ts'];
+const HEX64 = /^[0-9a-f]{64}$/;
+const ISO_MS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const CONTROL = /[\u0000-\u001f\u007f]/; // U+0000-U+001F and U+007F
+const exactKeys = (o, keys) => isObj(o) && Object.keys(o).sort().join(',') === keys.join(',');
+// UTF-8 byte order, the order `shasum` and `sort` see (JavaScript's default sort is UTF-16 order).
+export const byteOrder = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+const segmentsOk = (segs) => segs.every((x) => x !== '' && x !== '.' && x !== '..');
+// §3.2 path syntax: org-relative, '/'-separated; no leading '/', no empty, '.' or '..' segment, no
+// backslash, no control character.
+export const isApprovedPath = (p) => typeof p === 'string' && !p.includes('\\') && !CONTROL.test(p) && segmentsOk(p.split('/'));
+// §3.1: `<slug>/<id>.jsonl` relative to the projects root, two segments.
+const isTranscriptRef = (t) => isApprovedPath(t) && t.split('/').length === 2 && /^.+\.jsonl$/.test(t.split('/')[1]);
+// A real instant written exactly as `new Date(ms).toISOString()` writes it.
+const isIsoMs = (s) => {
+  if (typeof s !== 'string' || !ISO_MS.test(s)) return false;
+  const ms = Date.parse(s); // NaN for a pattern match that is no date (month 13, hour 25)
+  return Number.isFinite(ms) && new Date(ms).toISOString() === s;
+};
+
+const isFileCount = (files) => Array.isArray(files) && files.length >= 1 && files.length <= 100;
+const isApprovedFile = (f) => exactKeys(f, ['path', 'sha256']) && typeof f.sha256 === 'string' && HEX64.test(f.sha256) && isApprovedPath(f.path);
+// Entry `i` of approval.files, checked in list order (its shape, then its order after entry i - 1).
+function fileEntryError(files, i) {
+  if (!isApprovedFile(files[i])) return 'each approval file must be { path: <org-relative path>, sha256: <64 lowercase hex> }';
+  return i > 0 && byteOrder(files[i - 1].path, files[i].path) >= 0 ? 'approval.files must be unique and in ascending byte order of path' : null;
+}
+
+function filesError(files, planRef) {
+  if (!isFileCount(files)) return 'approval.files must list 1-100 files';
+  for (let i = 0; i < files.length; i++) {
+    const why = fileEntryError(files, i);
+    if (why) return why;
   }
-  return new Set(names).size === names.length ? null : 'repo names must be unique';
+  return files.some((f) => f.path === planRef) ? null : 'approval.files must include plan_ref';
+}
+
+// §3.1 field rules in check order: [holds(approval), message]. A rule may rely on those before it.
+const APPROVAL_RULES = [
+  [(a) => shortText(a.quote), 'approval.quote must be 1-500 characters'],
+  [(a) => isIsoMs(a.ts), 'approval.ts must be a real instant written YYYY-MM-DDTHH:MM:SS.sssZ'],
+  [(a) => typeof a.plan_hash === 'string' && HEX64.test(a.plan_hash), 'approval.plan_hash must be 64 lowercase hex'],
+  [(a) => a.code === a.plan_hash.slice(0, 8), 'approval.code must be the first 8 characters of plan_hash'],
+  [(a) => isTranscriptRef(a.transcript), 'approval.transcript must be <slug>/<id>.jsonl'],
+];
+
+// null when run_started's `approval` has the §3.1 shape, else why not (check 2, reason `shape`).
+export function approvalShapeError(r) {
+  const a = r.approval;
+  if (!exactKeys(a, APPROVAL_KEYS)) return `approval must have exactly the fields ${APPROVAL_KEYS.join(', ')}`;
+  const broken = APPROVAL_RULES.find(([holds]) => !holds(a));
+  return broken ? broken[1] : filesError(a.files, r.plan_ref);
 }
 
 function taskFieldsError(r, state) {
@@ -111,16 +172,25 @@ export function validate(r, state, runId) {
 // its reason);
 // `reds` counts its gate_red records and a decision (the human unblocking it) starts it again.
 export function apply(state, r) {
-  if (r.type === 'run_started') return { ...state, run: { run_id: r.run_id, plan_ref: r.plan_ref, repos: r.repos } };
+  if (r.type === 'run_started') return { ...state, run: runOf(r) };
   if (r.type === 'run_finished') return { ...state, finished: r.verdict };
-  const prev = taskOf(state, r.task_id) || {};
+  return { ...state, tasks: { ...state.tasks, [r.task_id]: taskAfter(taskOf(state, r.task_id) || {}, r) } };
+}
+// The run a run_started starts (its approval only when it has one, VA-07).
+function runOf(r) {
+  const run = { run_id: r.run_id, plan_ref: r.plan_ref, repos: r.repos };
+  return Object.hasOwn(r, 'approval') ? { ...run, approval: r.approval } : run;
+}
+const redsAfter = (prev, r) => (prev.reds || 0) + (r.state === 'gate_red' ? 1 : 0);
+// Task `prev` after the task or decision record `r`.
+function taskAfter(prev, r) {
   // A reason belongs to the record that carries it: a later record without one must not inherit it.
   const { reason: _stale, ...kept } = prev;
   const next = r.type === 'decision'
     ? { ...kept, state: 'pending', decision: r.ref, reds: 0 }
-    : { ...kept, ...Object.fromEntries(Object.entries(r).filter(([k]) => !['v', 'type'].includes(k))), reds: (prev.reds || 0) + (r.state === 'gate_red' ? 1 : 0) };
+    : { ...kept, ...Object.fromEntries(Object.entries(r).filter(([k]) => !['v', 'type'].includes(k))), reds: redsAfter(prev, r) };
   if (r.type === 'task' && r.state !== 'gate_green' && r.state !== 'gate_red') delete next.gate;
-  return { ...state, tasks: { ...state.tasks, [r.task_id]: next } };
+  return next;
 }
 
 // Journal text -> { state, seq, tornTail } or { error }. A last line without its newline is a write

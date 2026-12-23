@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { createExclusive } from './process-safety/lock-store.mjs';
 import { processStart } from './process-safety/lock-liveness.mjs';
 import { emptyState, apply, validate } from './run-journal/schema.mjs';
-import { CHECK, CHECK_FILE, writeGateConfig, writeRepoGateFile } from './run-journal/test-fixture.mjs';
+import { CHECK, CHECK_FILE, approvalFixture, writeGateConfig, writeRepoGateFile } from './run-journal/test-fixture.mjs';
 import { latestGreens, regate } from './run-journal/regate.mjs';
 
 // Contract: docs/agentic-harness/spec-run-journal.v1.md (§2 location, §3 records, §4 writer, §5 resume,
@@ -28,6 +28,8 @@ after(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true });
 const gitIn = (dir) => (...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8' });
 const sh = (dir, ...a) => gitIn(dir)(...a).stdout.trim();
 const cli = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', timeout: 20000, env: { ...process.env, ...env } });
+// The CLI with the fixture's approval environment (append and resume of an approved run need it).
+const cliIn = (f, args, env = {}) => cli(args, { ...f.env, ...env });
 const json = (r) => JSON.parse(r.stdout);
 const runDirOf = (org) => join(org, '.quality-kernel', 'runs', RUN);
 const journalFile = (org) => join(runDirOf(org), 'journal.jsonl');
@@ -44,7 +46,10 @@ function fixture() {
   const base = sh(app, 'rev-parse', 'HEAD');
   git('branch', 'feat/a');
   git('worktree', 'add', '-q', join(org, 'app-wt'), 'feat/a');
-  return { org, app, wt: join(org, 'app-wt'), base };
+  // run_started carries a valid approval (spec-verifiable-approval.v1.md): plan.md and design.md in the
+  // org and a temporary HOME holding the approving prompt; `env` goes only to the spawned CLI.
+  const { home, env, approval } = approvalFixture(org); dirs.push(home);
+  return { org, app, wt: join(org, 'app-wt'), base, home, env, approval };
 }
 // A commit on the worktree's branch, optionally tagged for a task with the QK-Task trailer (§3).
 function commit(f, msg, taskId) {
@@ -53,8 +58,8 @@ function commit(f, msg, taskId) {
   g('commit', '-qm', msg, ...(taskId ? ['--trailer', `QK-Task: ${taskId}`] : []));
   return sh(f.wt, 'rev-parse', 'HEAD');
 }
-const append = (f, seq, record, env) => cli(['append', '--org', f.org, '--run', RUN, '--expect-seq', String(seq), '--record', JSON.stringify(record)], env);
-const started = (f) => ({ v: 1, type: 'run_started', run_id: RUN, plan_ref: 'plan.md', repos: [{ name: 'app', base_sha: f.base }] });
+const append = (f, seq, record, env) => cliIn(f, ['append', '--org', f.org, '--run', RUN, '--expect-seq', String(seq), '--record', JSON.stringify(record)], env);
+const started = (f) => ({ v: 1, type: 'run_started', run_id: RUN, plan_ref: 'plan.md', repos: [{ name: 'app', base_sha: f.base }], approval: f.approval });
 const task = (state, extra = {}) => ({ v: 1, type: 'task', task_id: 't1', repo: 'app', branch: 'feat/a', worktree: 'app-wt', state, ...extra });
 const green = (sha, extra = {}) => task('gate_green', { head_sha: sha, gate: { exit: 0, at: AT }, ...extra });
 const red = (sha, extra = {}) => task('gate_red', { head_sha: sha, gate: { exit: 1, at: AT }, ...extra });
@@ -85,7 +90,7 @@ function orgTree(org) {
 }
 const resume = (f, env) => {
   const before = orgTree(f.org);
-  const r = cli(['resume', '--org', f.org, '--run', RUN], env);
+  const r = cliIn(f, ['resume', '--org', f.org, '--run', RUN], env);
   assert.deepStrictEqual(orgTree(f.org), before, 'INV-6: resume changed something in the org folder');
   return r;
 };
@@ -401,7 +406,10 @@ test('INV-3: a torn last line is reported and ignored by fold and resume', () =>
 
 test('INV-3: the next append cuts the torn tail at the byte after the last newline (multibyte content)', () => {
   const f = fixture();
-  const s = { ...started(f), plan_ref: 'plán-ñandú-✓.md' }; // EXEMPT-ES: non-ASCII path is the unicode test data
+  const plan = 'plán-ñandú-✓.md'; // EXEMPT-ES: non-ASCII path is the unicode test data
+  const a = approvalFixture(f.org, { [plan]: 'plan v1\n' }); dirs.push(a.home);
+  f.env = a.env;
+  const s = { ...started(f), plan_ref: plan, approval: a.approval };
   seed(f, s, task('pending'));
   const good = readFileSync(journalFile(f.org));
   appendFileSync(journalFile(f.org), Buffer.from('{"v":1,"reason":"ñ✓', 'utf8'));
@@ -1121,7 +1129,7 @@ test('§4: the journal is fsynced on every append and its directory when the jou
   const orig = fs.fsyncSync;
   const synced = [];
   const spy = (fd) => { synced.push(inoOf(fd)); return orig(fd); };
-  withFs('fsyncSync', spy, () => assert.strictEqual(store.append(f.org, RUN, 0, started(f)).code, 0));
+  withFs('fsyncSync', spy, () => assert.strictEqual(store.append(f.org, RUN, 0, started(f), { env: f.env }).code, 0));
   const jIno = statSync(journalFile(f.org)).ino; const dIno = statSync(runDirOf(f.org)).ino;
   assert.strictEqual(synced.filter((i) => i === jIno).length, 1, 'journal fsync on create');
   assert.strictEqual(synced.filter((i) => i === dIno).length, 1, 'directory fsync on create');
@@ -1299,7 +1307,12 @@ test('§3: plan_ref and ref are at most 500 characters; base_sha may be a 64-hex
   assert.strictEqual(append(f, 0, s({ repos: [{ name: 'app', base_sha: 'a'.repeat(65) }] })).status, 2);
   const g = fixture();
   assert.strictEqual(append(g, 0, { ...started(g), repos: [{ name: 'app', base_sha: 'a'.repeat(64) }] }).status, 0);
-  assert.strictEqual(append(f, 0, s({ plan_ref: 'p'.repeat(500) })).status, 0);
+  // A 500-character plan_ref must also be an approved file on disk: segments of at most 255 bytes.
+  const long = `${`${'p'.repeat(99)}/`.repeat(4)}${'p'.repeat(100)}`;
+  assert.strictEqual(long.length, 500);
+  const a = approvalFixture(f.org, { [long]: 'plan v1\n' }); dirs.push(a.home);
+  f.env = a.env;
+  assert.strictEqual(append(f, 0, s({ plan_ref: long, approval: a.approval })).status, 0);
   assert.strictEqual(append(f, 1, task('pending')).status, 0);
   assert.strictEqual(append(f, 2, task('blocked')).status, 0);
   const decision = (ref) => ({ v: 1, type: 'decision', task_id: 't1', ref });

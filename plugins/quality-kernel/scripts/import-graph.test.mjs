@@ -87,3 +87,20 @@ test('code outside process-safety/ enters it only through gate-session.mjs or pr
 test('a family-internal module is imported only by its own family (lock and mem never reach the runner)', () => {
   assert.deepStrictEqual(violations((from, to) => (isInternal(to) && family(from) !== family(to) ? `internal to the ${family(to)} family; import ${FAMILY_FACADE[family(to)]}` : null)), []);
 });
+
+// spec-verifiable-approval.v1.design.md, chosen Option A: run-journal/approval.mjs is the one approval
+// module. It may read the record shape from schema.mjs (the single owner of §3.1-§3.2 syntax) but
+// never reaches the journal: store.mjs (append) and reconcile.mjs (resume) call it, not the reverse,
+// so a check cannot write and schema.mjs (pure fold) never pulls in disk or transcript reads.
+const RJ = 'run-journal/';
+test('run-journal/approval.mjs depends only on schema.mjs; schema.mjs never on approval, store or reconcile (Option A)', () => {
+  assert.deepStrictEqual(violations((from, to) => {
+    if (from === `${RJ}approval.mjs` && to !== `${RJ}schema.mjs`) return 'approval.mjs is read-only: its only local dependency is schema.mjs';
+    if (from === `${RJ}schema.mjs` && [`${RJ}approval.mjs`, `${RJ}store.mjs`, `${RJ}reconcile.mjs`].includes(to)) return 'schema.mjs is the pure fold: it does not reach disk';
+    return null;
+  }), []);
+});
+
+test('no production module imports run-journal/test-fixture.mjs (test-only helpers)', () => {
+  assert.deepStrictEqual(violations((_, to) => (to === `${RJ}test-fixture.mjs` ? 'test-fixture.mjs is for tests only' : null)), []);
+});
