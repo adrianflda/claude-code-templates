@@ -22,9 +22,11 @@ Arguments: `$ARGUMENTS` = optional deadline `HH:MM` (local time, default `08:00`
    absolute deadline, the backlog, the running report, the decisions and the attempts. Never trust a
    summary over this file. The file also records the session it belongs to (`echo
    "$CLAUDE_CODE_SESSION_ID"`). If that prints nothing, stop the loop and tell the user that the session
-   cannot be tracked; do not start. If the file exists and records another session, look at its age
-   (`stat -f %m` on macOS, `stat -c %Y` on Linux): changed in the last 30 minutes means another
-   overnight session is alive here, so stop the loop and tell the user, without touching the file.
+   cannot be tracked; do not start. If the file exists and records another session, or no session,
+   look at its age (`stat -f %m` on macOS, `stat -c %Y` on Linux): changed in the last 90 minutes
+   means another overnight session may be alive here, so stop the loop and tell the user, without
+   touching the file. (A live session writes `heartbeat: <time>` to the file at the start of every
+   firing, and its wake-ups are at most 30 minutes apart while it is not waiting for a usage reset.)
    Older means a session that died: archive it (see *Archive*, adding `-interrupted` to the name) and
    treat this as a first firing. If it does not exist, this is the first firing:
    - run `date '+%Y-%m-%d %H:%M'`, turn `HH:MM` into an absolute date and time (the next time it occurs
@@ -48,8 +50,8 @@ Arguments: `$ARGUMENTS` = optional deadline `HH:MM` (local time, default `08:00`
 6. **Log it.** Close the `in progress` line with the result, the evidence (command + output) and the
    next step. Then rewrite the running *Morning report* section at the top, so a usable report exists
    even if the loop dies.
-7. **Schedule the next firing**: about 60–270 s while work is in flight, 1200 s+ when you are waiting on
-   something slow. No later than the deadline, except as the *Budget* rule says.
+7. **Schedule the next firing**: about 60–270 s while work is in flight, 1200–1800 s when you are waiting on
+   something slow (never longer, so the heartbeat stays fresh). No later than the deadline, except as the *Budget* rule says.
 
 ## Deciding without the human (the decision rule)
 
