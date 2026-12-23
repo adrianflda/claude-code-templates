@@ -76,7 +76,11 @@ export const isApprovedPath = (p) => typeof p === 'string' && !p.includes('\\') 
 // §3.1: `<slug>/<id>.jsonl` relative to the projects root, two segments.
 const isTranscriptRef = (t) => isApprovedPath(t) && t.split('/').length === 2 && /^.+\.jsonl$/.test(t.split('/')[1]);
 // A real instant written exactly as `new Date(ms).toISOString()` writes it.
-const isIsoMs = (s) => typeof s === 'string' && ISO_MS.test(s) && new Date(Date.parse(s)).toISOString() === s;
+const isIsoMs = (s) => {
+  if (typeof s !== 'string' || !ISO_MS.test(s)) return false;
+  const ms = Date.parse(s); // NaN for a pattern match that is no date (month 13, hour 25)
+  return Number.isFinite(ms) && new Date(ms).toISOString() === s;
+};
 
 const isFileCount = (files) => Array.isArray(files) && files.length >= 1 && files.length <= 100;
 const isApprovedFile = (f) => exactKeys(f, ['path', 'sha256']) && HEX64.test(f.sha256 ?? '') && isApprovedPath(f.path);

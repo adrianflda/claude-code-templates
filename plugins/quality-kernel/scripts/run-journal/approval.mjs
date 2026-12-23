@@ -163,7 +163,10 @@ function locate(env) {
   const name = `${env.CLAUDE_CODE_SESSION_ID}.jsonl`;
   const listed = listSlugs(root);
   if (listed.reason) return listed;
-  const found = listed.slugs.filter((s) => { try { lstatSync(join(root, s, name)); return true; } catch { return false; } });
+  let found;
+  try { found = listed.slugs.filter((s) => lstatOrNull(join(root, s, name)) !== null); } catch (e) {
+    return refusal('transcript_unreadable', `cannot search the projects root for ${name}: ${e.code}`);
+  }
   if (found.length === 0) return refusal('transcript_missing', `no transcript ${name} under the projects root`);
   if (found.length > 1) return refusal('transcript_ambiguous', `${found.length} transcripts named ${name}`);
   const rel = `${found[0]}/${name}`;

@@ -99,8 +99,12 @@ Spec: `docs/agentic-harness/spec-run-journal.v1.md`. `J="${CLAUDE_PLUGIN_ROOT}/s
 - **Start**, right after `node "$J" approve --org <org> --file <path> ...` exited 0 at the gate
   (Phase 2): run id `openssl rand -hex 8` (16 lowercase hex); append
   `{"v":1,"type":"run_started","run_id":"<id>","plan_ref":"<approved plan file>","repos":[{"name":"<repo>","base_sha":"<40-hex>"}],"approval":<the approval object approve printed, unchanged>}`
-  with `node "$J" append --org <org> --run <id> --expect-seq 0 --record '<json>'`. Exit 2: show the
-  `reason`, build nothing, and ask the human again (Phase 2). Exit 3: run `resume` on that same run
+  with `node "$J" append --org <org> --run <id> --expect-seq 0 --record '<json>'`. Exit 2 with a
+  `reason`: the approval was refused and nothing was written; show the `reason`, build nothing, and
+  ask the human again (Phase 2). Exit 2 without a `reason` is not always "nothing written" (a failed
+  fsync leaves the record there: "fold before retrying"): first run `fold` on that same run id. If it
+  shows the `run_started` (`seq` 1), handle it as exit 3; if not (`seq` 0), fix the error and append
+  again on that same run id with the same approval. Exit 3: run `resume` on that same run
   id; continue that run only if it exits 0, otherwise stop and report as in "Resuming a run" below.
   Never ask again or start a second run id for that approval. Tell the human the run id and the org
   folder: they are what a resume needs.

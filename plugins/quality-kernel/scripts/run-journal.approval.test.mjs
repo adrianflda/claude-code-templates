@@ -106,6 +106,8 @@ const PROMPT_ROWS = [
   ['"no apruebo 8e5b4f65" at 10:05, then "apruebo 8e5b4f65" at 10:00', [prompt('no apruebo 8e5b4f65', AT('10:05')), prompt('apruebo 8e5b4f65', AT('10:00'))], 0, '', 'apruebo 8e5b4f65', AT('10:00')],
   ['"apruebo 8e5b4f65", then "no apruebo 8e5b4f65", both at 10:00', [prompt('apruebo 8e5b4f65'), prompt('no apruebo 8e5b4f65')], 2, 'not_approving'],
   ['a human prompt "¡dale 8e5b4f65"', [prompt('¡dale 8e5b4f65')], 0, '', '¡dale 8e5b4f65'], // EXEMPT-ES: Spanish approval words are product data
+  // VA-02 "the latest human prompt that carries the code": a later prompt without the code is not it.
+  ['"apruebo 8e5b4f65" at 10:00, then "now add login" at 10:05', [prompt('apruebo 8e5b4f65'), prompt('now add login', AT('10:05'))], 0, '', 'apruebo 8e5b4f65'],
 ];
 for (const [name, ls, exit, reason, quote, ts = APPROVAL_TS] of PROMPT_ROWS) {
   test(`approve accepts only an approving human prompt: ${name}`, () => {
@@ -283,6 +285,8 @@ const APPEND_EXTRA = [
   ['check 2: quote empty', (f, rec) => { rec.approval.quote = ''; }, 'shape'],
   ['check 2: ts without milliseconds', (f, rec) => { rec.approval.ts = '2026-12-22T10:00:00Z'; }, 'shape'],
   ['check 2: ts not a calendar instant', (f, rec) => { rec.approval.ts = '2026-02-30T10:00:00.000Z'; }, 'shape'],
+  ['check 2: ts with month 13 (matches the pattern, not a date)', (f, rec) => { rec.approval.ts = '2026-13-01T00:00:00.000Z'; }, 'shape'],
+  ['check 2: ts with hour 25 (matches the pattern, not a date)', (f, rec) => { rec.approval.ts = '2026-12-22T25:00:00.000Z'; }, 'shape'],
   ['check 2: code is not the first 8 characters of plan_hash', (f, rec) => { rec.approval.code = '00000000'; }, 'shape'],
   ['check 2: plan_hash upper case', (f, rec) => { rec.approval.plan_hash = rec.approval.plan_hash.toUpperCase(); rec.approval.code = rec.approval.code.toUpperCase(); }, 'shape'],
   ['check 2: an extra approval field', (f, rec) => { rec.approval.extra = 1; }, 'shape'],
@@ -305,6 +309,65 @@ for (const [change, act, reason] of APPEND_EXTRA) {
     assert.strictEqual(existsSync(runDir(f)), false, 'no run directory exists');
   });
 }
+
+// The run-directory-exists path (an empty run directory left by a crash, INV-VA-9) re-verifies the
+// approval under the lock exactly as the first-append path does, and writes no journal.
+const LOCKED_ROWS = [
+  ['ts moved one second later', (f, rec) => { rec.approval.ts = '2026-12-22T10:00:01.000Z'; }, 'quote_not_found'],
+  ['"design.md" rewritten to "design v2\\n"', (f) => { writeFileSync(join(f.org, 'design.md'), 'design v2\n'); }, 'file_hash'],
+  ['the approval field removed', (f, rec) => { delete rec.approval; }, 'missing'],
+  ['a later human prompt "no apruebo 8e5b4f65"', (f) => { lines(f, prompt('apruebo 8e5b4f65'), prompt('no apruebo 8e5b4f65', AT('10:02'))); }, 'revoked'],
+];
+for (const [change, act, reason] of LOCKED_ROWS) {
+  test(`append re-verifies the approval when the run directory already exists: ${change}`, () => {
+    const f = bg();
+    mkdirSync(runDir(f), { recursive: true });
+    const rec = goodRecord(f);
+    act(f, rec);
+    expectReason(append(f, 0, rec), 2, reason, change);
+    assert.strictEqual(existsSync(journal(f)), false, 'no journal is written');
+  });
+}
+
+// §3.6 check 14 is "a LATER human prompt that carries the code and is not approving": an ordinary
+// later prompt without the code is not a revocation, at append or at resume.
+test('append re-verifies the approval: a later human prompt "now add login" (no code) does not revoke', () => {
+  const f = bg();
+  lines(f, prompt('apruebo 8e5b4f65'), prompt('now add login', AT('10:05')));
+  const rec = goodRecord(f);
+  const r = append(f, 0, rec);
+  assert.strictEqual(r.status, 0, r.stdout);
+  assert.strictEqual(readFileSync(journal(f), 'utf8'), `${JSON.stringify(rec)}\n`);
+});
+
+test('resume accepts an approval followed by a later human prompt "now add login" (no code)', () => {
+  const f = bg();
+  started(f);
+  lines(f, prompt('apruebo 8e5b4f65'), prompt('now add login', AT('11:00')));
+  const r = resume(f);
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  assert.deepStrictEqual(out(r).divergences, []);
+});
+
+// §3.6 check 3 at approve: a `--file` with no path breaks §3.2 (a refusal, never a crash).
+test('approve: a trailing --file with no path is file_path', () => {
+  const f = bg();
+  expectReason(cli(f, ['approve', '--org', f.org, '--file', 'plan.md', '--file']), 2, 'file_path', 'trailing --file after one');
+  expectReason(cli(f, ['approve', '--org', f.org, '--file']), 2, 'file_path', 'a lone trailing --file');
+});
+
+// §3.6 check 11 at approve (D3 search): a slug directory that cannot be searched is not "absent".
+test('approve: a slug directory that cannot be searched is transcript_unreadable', { skip: ROOT && 'root reads mode 000 directories' }, () => {
+  const f = bg();
+  const other = join(projectsRoot(f.home), 'other');
+  mkdirSync(other); cpSync(f.P, join(other, 's1.jsonl'));
+  chmodSync(other, 0o000);
+  try { expectReason(approve(f), 2, 'transcript_unreadable', 'a second copy behind mode 000'); } finally { chmodSync(other, 0o700); }
+  rmSync(other, { recursive: true });
+  const proj = join(projectsRoot(f.home), 'proj');
+  chmodSync(proj, 0o000);
+  try { expectReason(approve(f), 2, 'transcript_unreadable', 'the only copy behind mode 000'); } finally { chmodSync(proj, 0o700); }
+});
 
 test('append check 11: an unreadable transcript is transcript_unreadable', { skip: ROOT && 'root reads mode 000 files' }, () => {
   const f = bg();
@@ -499,6 +562,7 @@ test('INV-VA-10 / VA-08: resuming twice and approving change no journal, transcr
   const f = bg();
   const before0 = tree(f.org, f.home);
   assert.strictEqual(approve(f).status, 0);
+  assert.deepStrictEqual(tree(f.org, f.home), before0, 'a successful approve wrote something');
   lines(f, prompt('8e5b4f65')); // a failing approve must not write either
   const before1 = tree(f.org, f.home);
   assert.strictEqual(approve(f).status, 2);
@@ -531,7 +595,19 @@ test('VA-09: Phase 2 shows the files and the code and asks for a typed message, 
   assert.doesNotMatch(p2, /ExitPlanMode|AskUserQuestion/);
   assert.match(p2, /## Chosen option/);
   assert.match(p2, /shasum -a 256 .*\| shasum -a 256 \| cut -c1-8/);
-  assert.match(p2, /type/i);
+  assert.match(p2, /ask the human, in a plain message, to type an approving message that contains the\s+code/);
+  assert.match(p2, /Offer no button, menu or\s+question-dialog option for this approval/);
+});
+
+// spec-run-journal.v1.md §append: an fsync that fails after the write is exit 2 "written but not
+// confirmed durable — fold before retrying". So exit 2 without a reason is not "nothing written".
+test('VA-10 / run-journal: the Start rule folds before treating an exit 2 without a reason as nothing written', () => {
+  const t = developText();
+  const i = t.indexOf('- **Start**');
+  const start = t.slice(i, t.indexOf('- **Every task transition**', i));
+  assert.match(start, /Exit 2 with a\s+`reason`[^]*ask the human again/);
+  assert.match(start, /Exit 2 without a\s+`reason`[^]*`fold`/);
+  assert.doesNotMatch(start, /Exit 2: show the/);
 });
 
 test('VA-10 / VA-11: Phase 3 runs approve before run_started; resume stops on the two approval kinds', () => {
