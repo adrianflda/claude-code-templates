@@ -21,8 +21,11 @@ Arguments: `$ARGUMENTS` = optional deadline `HH:MM` (local time, default `08:00`
 1. **State.** Read `.overnight/current.md` in the working directory. It holds the start time, the
    absolute deadline, the backlog, the running report, the decisions and the attempts. Never trust a
    summary over this file. The file also records the session it belongs to (`echo
-   "$CLAUDE_CODE_SESSION_ID"`). If the file exists but records another session, or none, it is a
-   leftover from a session that died: archive it (see *Archive*, adding `-interrupted` to the name) and
+   "$CLAUDE_CODE_SESSION_ID"`). If that prints nothing, stop the loop and tell the user that the session
+   cannot be tracked; do not start. If the file exists and records another session, look at its age
+   (`stat -f %m` on macOS, `stat -c %Y` on Linux): changed in the last 30 minutes means another
+   overnight session is alive here, so stop the loop and tell the user, without touching the file.
+   Older means a session that died: archive it (see *Archive*, adding `-interrupted` to the name) and
    treat this as a first firing. If it does not exist, this is the first firing:
    - run `date '+%Y-%m-%d %H:%M'`, turn `HH:MM` into an absolute date and time (the next time it occurs
      after now, so tomorrow when it has already passed today), and write both at the top of the file,
