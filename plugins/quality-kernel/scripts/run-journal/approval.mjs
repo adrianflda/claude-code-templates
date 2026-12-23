@@ -52,14 +52,14 @@ export const humanPrompts = (raw) => raw.split('\n').map(promptOf).filter(Boolea
 
 // ---- §3.4 approving wording (pure) ----
 const APPROVAL_WORDS = new Set(['apruebo', 'aprobado', 'approve', 'approved', 'autorizo', 'authorize', 'si', 'yes', 'ok', 'dale', 'adelante']);
-const FILLERS = new Set(['el', 'la', 'lo', 'plan', 'diseno', 'the', 'design', 'it']);
+const FILLERS = new Set(['el', 'la', 'lo', 'plan', 'diseno', 'the', 'design', 'it']); // EXEMPT-ES: Spanish approval words are product data
 // R13: "whitespace" is JavaScript's /\s+/.
 export const tokens = (text) => text.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().split(/\s+/)
-  .map((t) => t.replace(/^[.,;:!?¿¡]+|[.,;:!?¿¡]+$/g, '')).filter(Boolean);
+  .map((t) => t.replace(/^[.,;:!?¿¡]+|[.,;:!?¿¡]+$/g, '')).filter(Boolean); // EXEMPT-ES: Spanish approval words are product data
 export const carriesCode = (text, code) => tokens(text).includes(code);
 export function isApproving(text, code) {
   const ts = tokens(text);
-  if (ts.filter((t) => t === code).length !== 1 || /[?¿]/.test(text)) return false;
+  if (ts.filter((t) => t === code).length !== 1 || /[?¿]/.test(text)) return false; // EXEMPT-ES: Spanish approval words are product data
   const rest = ts.filter((t) => t !== code);
   return rest.some((t) => APPROVAL_WORDS.has(t)) && rest.every((t) => APPROVAL_WORDS.has(t) || FILLERS.has(t));
 }

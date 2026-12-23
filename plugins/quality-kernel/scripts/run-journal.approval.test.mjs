@@ -90,13 +90,13 @@ test('approve finds the typed approval', () => {
 const base = { type: 'user', origin: { kind: 'human' }, timestamp: APPROVAL_TS };
 const raw = (o) => JSON.stringify(o);
 const PROMPT_ROWS = [
-  ['a human prompt "Sí, apruebo el plan 8e5b4f65."', [prompt('Sí, apruebo el plan 8e5b4f65.')], 0, '', 'Sí, apruebo el plan 8e5b4f65.'],
+  ['a human prompt "Sí, apruebo el plan 8e5b4f65."', [prompt('Sí, apruebo el plan 8e5b4f65.')], 0, '', 'Sí, apruebo el plan 8e5b4f65.'], // EXEMPT-ES: Spanish approval words are product data
   ['a human prompt "ok dale 8e5b4f65" with no origin field', [raw({ type: 'user', timestamp: APPROVAL_TS, message: { role: 'user', content: 'ok dale 8e5b4f65' } })], 0, '', 'ok dale 8e5b4f65'],
   ['a human prompt "apruebo 36c741a1"', [prompt('apruebo 36c741a1')], 2, 'quote_not_found'],
   ['a human prompt "8e5b4f65"', [prompt('8e5b4f65')], 2, 'not_approving'],
   ['a human prompt "apruebo 8e5b4f65?"', [prompt('apruebo 8e5b4f65?')], 2, 'not_approving'],
   ['a human prompt "no apruebo 8e5b4f65"', [prompt('no apruebo 8e5b4f65')], 2, 'not_approving'],
-  ['a human prompt "si 8e5b4f65 pero cambia el diseno"', [prompt('si 8e5b4f65 pero cambia el diseno')], 2, 'not_approving'],
+  ['a human prompt "si 8e5b4f65 pero cambia el diseno"', [prompt('si 8e5b4f65 pero cambia el diseno')], 2, 'not_approving'], // EXEMPT-ES: Spanish approval words are product data
   ['an "assistant" entry "apruebo 8e5b4f65"', [raw({ type: 'assistant', timestamp: APPROVAL_TS, message: { role: 'assistant', content: 'apruebo 8e5b4f65' } })], 2, 'quote_not_found'],
   ['a user entry "apruebo 8e5b4f65" whose content has a tool_result', [raw({ ...base, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'x', content: 'apruebo 8e5b4f65' }, { type: 'text', text: 'apruebo 8e5b4f65' }] } })], 2, 'quote_not_found'],
   ['a user entry "apruebo 8e5b4f65" with toolUseID null', [prompt('apruebo 8e5b4f65', APPROVAL_TS, { toolUseID: null })], 2, 'quote_not_found'],
@@ -105,7 +105,7 @@ const PROMPT_ROWS = [
   ['human prompts "apruebo 8e5b4f65", then "no apruebo 8e5b4f65"', [prompt('apruebo 8e5b4f65'), prompt('no apruebo 8e5b4f65', AT('10:01'))], 2, 'not_approving'],
   ['"no apruebo 8e5b4f65" at 10:05, then "apruebo 8e5b4f65" at 10:00', [prompt('no apruebo 8e5b4f65', AT('10:05')), prompt('apruebo 8e5b4f65', AT('10:00'))], 0, '', 'apruebo 8e5b4f65', AT('10:00')],
   ['"apruebo 8e5b4f65", then "no apruebo 8e5b4f65", both at 10:00', [prompt('apruebo 8e5b4f65'), prompt('no apruebo 8e5b4f65')], 2, 'not_approving'],
-  ['a human prompt "¡dale 8e5b4f65"', [prompt('¡dale 8e5b4f65')], 0, '', '¡dale 8e5b4f65'],
+  ['a human prompt "¡dale 8e5b4f65"', [prompt('¡dale 8e5b4f65')], 0, '', '¡dale 8e5b4f65'], // EXEMPT-ES: Spanish approval words are product data
 ];
 for (const [name, ls, exit, reason, quote, ts = APPROVAL_TS] of PROMPT_ROWS) {
   test(`approve accepts only an approving human prompt: ${name}`, () => {
@@ -148,8 +148,8 @@ test('VA-03 §3.3: sidechain, compact summary, tool metadata, a "<" text and a b
 test('VA-03 §3.4: only approval words and fillers may surround the one code token', () => {
   const f = bg();
   const cases = {
-    'APRUEBO 8E5B4F65': 0, 'Adelante, el diseño 8e5b4f65': 0, 'yes, approve it: 8e5b4f65!': 0,
-    'apruebo 8e5b4f65 8e5b4f65': 2, 'apruebo ¿8e5b4f65': 2, 'apruebo el plan 8e5b4f65 mañana': 2, 'el plan 8e5b4f65': 2,
+    'APRUEBO 8E5B4F65': 0, 'Adelante, el diseño 8e5b4f65': 0, 'yes, approve it: 8e5b4f65!': 0, // EXEMPT-ES: Spanish approval words are product data
+    'apruebo 8e5b4f65 8e5b4f65': 2, 'apruebo ¿8e5b4f65': 2, 'apruebo el plan 8e5b4f65 mañana': 2, 'el plan 8e5b4f65': 2, // EXEMPT-ES: Spanish approval words are product data
   };
   for (const [text, exit] of Object.entries(cases)) {
     lines(f, prompt(text));

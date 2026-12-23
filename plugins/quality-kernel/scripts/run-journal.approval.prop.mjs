@@ -11,14 +11,14 @@ import { carriesCode, humanPrompts, isApproving, planHash, tokens } from './run-
 
 // The §3.4 lists, restated from the spec (not imported) so a drift in the module fails here.
 const APPROVAL_WORDS = ['apruebo', 'aprobado', 'approve', 'approved', 'autorizo', 'authorize', 'si', 'yes', 'ok', 'dale', 'adelante'];
-const FILLERS = ['el', 'la', 'lo', 'plan', 'diseno', 'the', 'design', 'it'];
+const FILLERS = ['el', 'la', 'lo', 'plan', 'diseno', 'the', 'design', 'it']; // EXEMPT-ES: Spanish approval words are product data
 // Written forms that normalise to a list word (case, accents).
-const VARIANTS = { si: ['Sí', 'SI', 'sí'], diseno: ['diseño', 'Diseño'], apruebo: ['APRUEBO', 'Apruebo'], ok: ['OK', 'Ok'] };
+const VARIANTS = { si: ['Sí', 'SI', 'sí'], diseno: ['diseño', 'Diseño'], apruebo: ['APRUEBO', 'Apruebo'], ok: ['OK', 'Ok'] }; // EXEMPT-ES: Spanish approval words are product data
 const hex = '0123456789abcdef';
 const codeGen = gen.map(gen.array(gen.elements(...hex), { maxLength: 8 }), (xs) => xs.join('').padEnd(8, '0'));
 const spaceGen = gen.elements(' ', '  ', '\t', '\n', ' \u00a0');
-// `?` and `¿` are left out: they fail the second rule on their own (tested separately).
-const wrapGen = gen.elements('', '.', ',', '!', '¡', ';', ':', '...', '¡¡');
+// `?` and `¿` are left out: they fail the second rule on their own (tested separately). // EXEMPT-ES: Spanish approval words are product data
+const wrapGen = gen.elements('', '.', ',', '!', '¡', ';', ':', '...', '¡¡'); // EXEMPT-ES: Spanish approval words are product data
 const written = (w) => (rand) => (VARIANTS[w] && rand() < 0.5 ? gen.elements(...VARIANTS[w])(rand) : w);
 const wordGen = (list) => (rand) => written(gen.elements(...list)(rand))(rand);
 const wrapped = (tGen) => (rand) => `${wrapGen(rand)}${tGen(rand)}${wrapGen(rand)}`;
@@ -37,8 +37,8 @@ test('§3.4: code once + an approval word + fillers is approving, for any order,
   forAll(approvingGen, ({ code, text }) => isApproving(text, code) && carriesCode(text, code));
 });
 
-test('§3.4: any `?` or `¿` anywhere makes an otherwise approving text not approving', () => {
-  forAll(gen.record({ a: approvingGen, q: gen.elements('?', '¿'), at: gen.float(0, 1) }), ({ a, q, at }) => {
+test('§3.4: any `?` or `¿` anywhere makes an otherwise approving text not approving', () => { // EXEMPT-ES: Spanish approval words are product data
+  forAll(gen.record({ a: approvingGen, q: gen.elements('?', '¿'), at: gen.float(0, 1) }), ({ a, q, at }) => { // EXEMPT-ES: Spanish approval words are product data
     const i = Math.floor(at * (a.text.length + 1));
     return !isApproving(a.text.slice(0, i) + q + a.text.slice(i), a.code);
   });
@@ -61,8 +61,8 @@ test('§3.4: one token outside both lists (a negation, a doubt, any word) makes 
 });
 
 test('§3.4: normalised tokens are lowercase, unaccented, non-empty and never start or end with the stripped marks', () => {
-  forAll(gen.string({ chars: 'aAéÉñÑ ¿?¡!.,;:\t\n09-', maxLength: 24 }), (text) =>
-    tokens(text).every((t) => t && t === t.toLowerCase() && !/\p{Mn}/u.test(t.normalize('NFD')) && !/^[.,;:!?¿¡]|[.,;:!?¿¡]$/.test(t)));
+  forAll(gen.string({ chars: 'aAéÉñÑ ¿?¡!.,;:\t\n09-', maxLength: 24 }), (text) => // EXEMPT-ES: Spanish approval words are product data
+    tokens(text).every((t) => t && t === t.toLowerCase() && !/\p{Mn}/u.test(t.normalize('NFD')) && !/^[.,;:!?¿¡]|[.,;:!?¿¡]$/.test(t))); // EXEMPT-ES: Spanish approval words are product data
 });
 
 // §3.2: plan_hash = SHA-256 of `<sha256>  <path>\n` lines, files order (the shasum pipeline).

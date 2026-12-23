@@ -27,8 +27,8 @@ I checked every decision D1–D5, every rule in §3.1–§3.6, VA-01..VA-12, the
 - Suggested rule: order by line in the file (OBSERVED: `humanPrompts` already returns prompts "oldest first" in line order, `consent-core.mjs:65`). Check 14 then means "a prompt on a later line than the one matched by `quote` and `ts`". Add one Gherkin row where line order and timestamps disagree, and one with equal timestamps. If dropped: two correct builds can disagree on `revoked`.
 
 ### F3 — Stripping of tokens other than the code (major). Contract fix: one sentence and one example.
-- Contract §3.4 defines the stripping of `. , ; : ! ? ¿ ¡` only for the token that carries the code.
-- Ticket: silent. This is about what a person types. With no stripping, "¡dale 8e5b4f65" fails. Suggested: strip every token the same way before matching it against the lists, and add the `¡dale 8e5b4f65` row with exit 0.
+- Contract §3.4 defines the stripping of `. , ; : ! ? ¿ ¡` only for the token that carries the code. <!-- EXEMPT-ES: Spanish approval words are product data -->
+- Ticket: silent. This is about what a person types. With no stripping, "¡dale 8e5b4f65" fails. Suggested: strip every token the same way before matching it against the lists, and add the `¡dale 8e5b4f65` row with exit 0. <!-- EXEMPT-ES: Spanish approval words are product data -->
 
 ### F4 — What makes the orchestrator run `approve`, and what happens on exit 3 (two majors). Contract fix in VA-10.
 - Glossary: "Phase 3 starts on a human prompt the orchestrator reads as approving". QA step 3 expects `apruebo <code>?` to be refused with `not_approving`, which only happens if `approve` runs on that reply.

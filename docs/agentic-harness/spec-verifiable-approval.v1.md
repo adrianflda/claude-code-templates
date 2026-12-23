@@ -73,9 +73,9 @@ The transcript is read as UTF-8 and split on `\n`. Blank or non-JSON lines are s
 Normalise: Unicode NFD, remove general category Mn, lowercase, split on whitespace, then strip leading and trailing `. , ; : ! ? ¿ ¡` from every token and drop empty tokens (`¡dale` → `dale`, `8e5b4f65?` → `8e5b4f65`). A token **carries the code** when it equals the code; "a prompt with the code" means one with such a token. The text is approving for a code when:
 
 - exactly one token carries the code;
-- the raw text contains no `?` and no `¿`;
+- the raw text contains no `?` and no `¿`; <!-- EXEMPT-ES: Spanish approval words are product data -->
 - at least one token is an approval word (`apruebo`, `aprobado`, `approve`, `approved`, `autorizo`, `authorize`, `si`, `yes`, `ok`, `dale`, `adelante`);
-- every other token is an approval word or a filler (`el`, `la`, `lo`, `plan`, `diseno`, `the`, `design`, `it`).
+- every other token is an approval word or a filler (`el`, `la`, `lo`, `plan`, `diseno`, `the`, `design`, `it`). <!-- EXEMPT-ES: Spanish approval words are product data -->
 
 The last rule is an allowlist: a negation, a doubt or a condition fails without its own list; a question fails the second rule.
 
@@ -150,7 +150,7 @@ Feature: Verifiable human approval in the run journal
       | a human prompt "8e5b4f65"                                       | 2    | not_approving   |
       | a human prompt "apruebo 8e5b4f65?"                              | 2    | not_approving   |
       | a human prompt "no apruebo 8e5b4f65"                            | 2    | not_approving   |
-      | a human prompt "si 8e5b4f65 pero cambia el diseno"              | 2    | not_approving   |
+      | a human prompt "si 8e5b4f65 pero cambia el diseno"              | 2    | not_approving   | <!-- EXEMPT-ES: Spanish approval words are product data -->
       | an "assistant" entry "apruebo 8e5b4f65"                         | 2    | quote_not_found |
       | a user entry "apruebo 8e5b4f65" whose content has a tool_result | 2    | quote_not_found |
       | a user entry "apruebo 8e5b4f65" with toolUseID null             | 2    | quote_not_found |
@@ -159,7 +159,7 @@ Feature: Verifiable human approval in the run journal
       | human prompts "apruebo 8e5b4f65", then "no apruebo 8e5b4f65"    | 2    | not_approving   |
       | "no apruebo 8e5b4f65" at 10:05, then "apruebo 8e5b4f65" at 10:00 | 0    |                 |
       | "apruebo 8e5b4f65", then "no apruebo 8e5b4f65", both at 10:00   | 2    | not_approving   |
-      | a human prompt "¡dale 8e5b4f65"                                 | 0    |                 |
+      | a human prompt "¡dale 8e5b4f65"                                 | 0    |                 | <!-- EXEMPT-ES: Spanish approval words are product data -->
 
   Scenario Outline: approve needs one real transcript and sound files
     Given <setup>
@@ -235,7 +235,7 @@ In the Claude Code chat, plus a terminal to read and edit files; use a throwaway
 4. Type `apruebo <code>` and press Enter. Expected: a run id is reported and building starts.
 5. Run `head -1 <org>/.quality-kernel/runs/<run>/journal.jsonl`. Expected: `approval.quote` is exactly what you typed, and `approval.code` is the code shown.
 6. Run `cd <org> && shasum -a 256 <listed files in byte order> | shasum -a 256 | cut -c1-8`. Expected: the code.
-7. Quit Claude Code and run `printf '\n' >> <org>/<a listed design file>`. Then run `node <plugin>/scripts/run-journal.mjs resume --org <org> --run <run>; echo $?` (the command develop.md "Resuming a run" documents). Expected: exit 1 and `plan_changed_since_approval` naming that file. Then start `claude` in the org folder and type `/develop continúa el run <run>`. Expected [INFERRED: develop.md tells the orchestrator to run `open` and `resume` before continuing]: the reply stops, names the divergence and says a new run is needed.
+7. Quit Claude Code and run `printf '\n' >> <org>/<a listed design file>`. Then run `node <plugin>/scripts/run-journal.mjs resume --org <org> --run <run>; echo $?` (the command develop.md "Resuming a run" documents). Expected: exit 1 and `plan_changed_since_approval` naming that file. Then start `claude` in the org folder and type `/develop continúa el run <run>`. Expected [INFERRED: develop.md tells the orchestrator to run `open` and `resume` before continuing]: the reply stops, names the divergence and says a new run is needed. <!-- EXEMPT-ES: Spanish approval words are product data -->
 
 ## External Observable Invariants
 
