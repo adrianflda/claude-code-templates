@@ -64,8 +64,9 @@
  * the reviewer is skipped and the output says so. --ticket-file <path> uses a saved ticket instead
  * (an offline replay: no gh call is made).
  *
- * That reviewer sees the WHOLE BRANCH against its base (the PR base, else the repository's
- * default branch, else origin/HEAD or dev/develop/main/master), not just this push: a design
+ * That reviewer sees the WHOLE BRANCH against its base (the PR base, else whichever of the
+ * repository's default branch, origin/HEAD and dev/develop/main/master the head is fewest commits
+ * past), not just this push: a design
  * decision made in an earlier push is still checked. It answers with one row per acceptance
  * criterion and business reason (met / partial / missing / contradicted, with the ticket line
  * quoted) plus a row per unrequested rule or exemption the change adds. A "contradicted" row whose
@@ -791,8 +792,9 @@ if (cut.omitted.length || cut.partial) {
 // Ticket scope: the whole branch, not this push
 // ---------------------------------------------------------------------------
 /**
- * The ref the pushed branch merges into, for the ticket review: --base/--pr, the PR's base, the
- * repository's default branch, origin/HEAD, then the usual names. '' when none exists locally.
+ * The ref the pushed branch merges into, for the ticket review: --base, else the PR's base, else
+ * the one of the default branch, origin/HEAD and the usual names that the head is fewest commits
+ * past (a tie keeps the earlier one). '' when none exists locally.
  */
 let baseRefMemo;
 function ticketBaseRef() {
@@ -800,22 +802,35 @@ function ticketBaseRef() {
   return baseRefMemo;
 }
 
+// The local ref for a branch name (origin/<name> first), or '' when neither resolves to a commit.
+function localRef(name) {
+  if (!name || !REF_NAME.test(name)) return '';
+  return [`origin/${name}`, name].find((ref) => run(`git rev-parse --verify --quiet ${ref}^{commit}`)) || '';
+}
+
 function findBaseRef() {
   if (baseBranch) return baseBranch;
-  // Candidates are produced lazily: `gh repo view` is a network call, only made when the PR's base
-  // did not settle it, and never for an offline replay (--ticket-file).
-  const candidates = [
-    () => branchPr?.baseRefName,
-    () => (ORIGIN_REPO && !ticketFile ? gh(['repo', 'view', ORIGIN_REPO, '--json', 'defaultBranchRef', '-q', '.defaultBranchRef.name']) : ''),
-    () => run('git symbolic-ref --quiet --short refs/remotes/origin/HEAD').replace(/^origin\//, ''),
-    ...['dev', 'develop', 'main', 'master'].map((n) => () => n),
+  const prBase = localRef(branchPr?.baseRefName);
+  if (prBase) return prBase;
+  // Only reached when the PR did not settle it: `gh repo view` is a network call, and never made
+  // for an offline replay (--ticket-file).
+  const names = [
+    ORIGIN_REPO && !ticketFile ? gh(['repo', 'view', ORIGIN_REPO, '--json', 'defaultBranchRef', '-q', '.defaultBranchRef.name']) : '',
+    run('git symbolic-ref --quiet --short refs/remotes/origin/HEAD').replace(/^origin\//, ''),
+    'dev',
+    'develop',
+    'main',
+    'master',
   ];
-  for (const candidate of candidates) {
-    const name = candidate();
-    if (!name || !REF_NAME.test(name)) continue;
-    for (const ref of [`origin/${name}`, name]) if (run(`git rev-parse --verify --quiet ${ref}^{commit}`)) return ref;
+  // The branch was cut from the candidate it is fewest commits past; a tie keeps the earlier one.
+  const head = reviewMode === 'range' ? rangeHead : 'HEAD';
+  let best = { ref: '', distance: Infinity };
+  for (const ref of new Set(names.map(localRef).filter(Boolean))) {
+    const mergeBase = run(`git merge-base ${ref} ${head}`);
+    const count = mergeBase ? run(`git rev-list --count ${mergeBase}..${head}`) : '';
+    if (/^\d+$/.test(count) && Number(count) < best.distance) best = { ref, distance: Number(count) };
   }
-  return '';
+  return best.ref;
 }
 
 /**

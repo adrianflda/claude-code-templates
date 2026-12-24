@@ -190,9 +190,12 @@ the panel runs as usual. Staged changes have no commit messages, so they never g
 **The ticket reviewer sees the whole branch, not this push.** A design decision usually arrives in
 one large push, and the pushes after it are small: reviewed per push, the ticket reviewer never
 sees the design again. So it reviews everything on the branch since it left its base, on every
-push. The base is `--base`/the PR's base when given, else the PR of the pushed branch, else the
-repository's default branch (`gh repo view`), else `origin/HEAD`, else `dev`, `develop`, `main`
-or `master`, whichever exists locally. The output says what it covered (`"Fit to the ticket"
+push. The base is `--base`/the PR's base when given, else the PR of the pushed branch. Without
+one, it is the branch the push was most likely cut from: of the repository's default branch
+(`gh repo view`), `origin/HEAD`, `dev`, `develop`, `main` and `master` that exist locally, the
+one the head is fewest commits past (on a tie, the earlier in that list). A branch cut from `dev`
+in a repository whose default is `stg` is reviewed against `dev`, not against every commit `stg`
+lacks. The output says what it covered (`"Fit to the ticket"
 covers the whole branch: 9 commit(s) vs origin/dev`). The other reviewers still see only the push.
 
 **Its answer is a table, and a confirmed contradiction blocks.** One row per acceptance
@@ -212,8 +215,8 @@ contradictions and the base.
 
 For an offline replay, `--ticket-file <path>` uses a saved ticket instead of `gh` (no PR or issue
 is looked up), and `AI_REVIEW_ROLES=ticket` runs that reviewer alone. Without `gh` the base of
-the whole-branch view comes from the clone (`origin/HEAD`, then `dev`/`develop`/`main`/`master`),
-and a clone's `origin/HEAD` can be stale, so pin it with `--base <ref>`:
+the whole-branch view is the nearest of `origin/HEAD` and `dev`/`develop`/`main`/`master` in the
+clone, and a stale clone can pick the wrong one, so pin it with `--base <ref>`:
 
 ```
 AI_REVIEW_ROLES=ticket node scripts/ai-review-panel.mjs --range <base> <head> --ticket-file ticket.md --base origin/dev

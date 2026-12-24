@@ -44,8 +44,11 @@ process.stdin.on('end', () => {
   return { bin, calls, ticketCall: () => calls().find((c) => c.role.includes(TICKET_ROLE)), otherCalls: () => calls().filter((c) => !c.role.includes(TICKET_ROLE)) };
 }
 
-/** A `gh` stand-in answering `pr view` with `pr` and `issue view` from `issues`; everything else fails. */
-function fakeGh({ issues = {}, pr = null } = {}) {
+/**
+ * A `gh` stand-in answering `pr view` with `pr`, `issue view` from `issues` and `repo view` with
+ * `defaultBranch` (when given); everything else fails.
+ */
+function fakeGh({ issues = {}, pr = null, defaultBranch = '' } = {}) {
   const dir = tempDir('gh');
   const log = join(dir, 'gh.jsonl');
   executable(
@@ -62,6 +65,7 @@ if (args[0] === 'issue' && args[1] === 'view') {
   process.stdout.write(JSON.stringify(issue));
   process.exit(0);
 }
+if (args[0] === 'repo' && args[1] === 'view' && ${JSON.stringify(defaultBranch)}) { process.stdout.write(${JSON.stringify(defaultBranch)} + '\\n'); process.exit(0); }
 if (args[0] === 'pr' && args[1] === 'view' && ${JSON.stringify(pr)}) { process.stdout.write(JSON.stringify(${JSON.stringify(pr)})); process.exit(0); }
 if (args[0] === 'pr' && args[1] === 'comment') {
   let body = '';
@@ -371,6 +375,77 @@ process.exit(1);
   assert.equal(r2.code, 0, r2.stdout + r2.stderr);
   const calls = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   assert.ok(calls.some((a) => a.join(' ') === 'repo view Acme/backend --json defaultBranchRef -q .defaultBranchRef.name'));
+});
+
+/**
+ * `stg` (the default branch), `dev` = stg + `devAhead` commits, and `feat/76-feature-flags` cut
+ * from dev with one commit. `first` is dev's tip, `second` the branch head.
+ */
+function stgDevRepo({ devAhead = 3 } = {}) {
+  const repo = makeRepo('stgdev', { 'README.md': 'service\n' });
+  git(repo, 'branch', '-m', 'main', 'stg');
+  git(repo, 'checkout', '-q', '-b', 'dev');
+  for (let i = 0; i < devAhead; i++) {
+    write(repo, { [`src/dev${i}.js`]: `export const d${i} = ${i};\n` });
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', `feat: unrelated dev work ${i}`);
+  }
+  const first = git(repo, 'rev-parse', 'HEAD');
+  git(repo, 'checkout', '-q', '-b', 'feat/76-feature-flags');
+  write(repo, { 'src/locks.js': 'export const SAFETY_KEYS = ["911"];\n' });
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-q', '-m', 'feat: the design');
+  const second = git(repo, 'rev-parse', 'HEAD');
+  git(repo, 'remote', 'add', 'origin', 'https://github.com/Acme/backend.git');
+  return { repo, first, second };
+}
+const ISSUE_76 = { 'Acme/backend#76': { title: 'Own issue 76', body: readFileSync(FIXTURE, 'utf8') } };
+
+test('without a PR, the base is the candidate nearest the head, not the default branch', () => {
+  // The default branch is stg, but the branch was cut from dev: 1 commit past dev, 4 past stg.
+  const { repo, first, second } = stgDevRepo();
+  const gh = fakeGh({ issues: ISSUE_76, defaultBranch: 'stg' });
+  const claude = fakeClaude([]);
+  const r = runNode(PANEL, { args: ['--range', first, second], cwd: repo, env: { CLAUDE_BIN: claude.bin, PATH: gh.path } });
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.ok(gh.calls().some((a) => a.join(' ') === 'repo view Acme/backend --json defaultBranchRef -q .defaultBranchRef.name'));
+  assert.match(r.stdout, /"Fit to the ticket" covers the whole branch: 1 commit\(s\) vs dev\b/);
+});
+
+test('when candidates are equally near, the default branch wins', () => {
+  // dev and stg point at the same commit: both are 1 commit behind the head.
+  const { repo, first, second } = stgDevRepo({ devAhead: 0 });
+  const gh = fakeGh({ issues: ISSUE_76, defaultBranch: 'stg' });
+  const claude = fakeClaude([]);
+  const r = runNode(PANEL, { args: ['--range', first, second], cwd: repo, env: { CLAUDE_BIN: claude.bin, PATH: gh.path } });
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /"Fit to the ticket" covers the whole branch: 1 commit\(s\) vs stg\b/);
+});
+
+test('the PR base wins even when another candidate is nearer, and gh is not asked for the default branch', () => {
+  const { repo, first, second } = stgDevRepo();
+  const gh = fakeGh({ issues: ISSUE_76, defaultBranch: 'dev', pr: { number: 9, baseRefName: 'stg', title: 'Flags', body: 'Closes #76' } });
+  const claude = fakeClaude([]);
+  const r = runNode(PANEL, {
+    args: ['--range', first, second],
+    cwd: repo,
+    env: { CLAUDE_BIN: claude.bin, PATH: gh.path, AI_REVIEW_PUSH_REF: 'refs/heads/feat/76-feature-flags' },
+  });
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /"Fit to the ticket" covers the whole branch: 4 commit\(s\) vs stg\b/);
+  assert.ok(!gh.calls().some((a) => a[0] === 'repo'), 'gh repo view is not called');
+});
+
+test('an offline replay picks the nearest candidate without calling gh', () => {
+  const { repo, first, second } = stgDevRepo();
+  git(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/stg');
+  git(repo, 'update-ref', 'refs/remotes/origin/stg', 'stg');
+  const gh = fakeGh({ issues: ISSUE_76, defaultBranch: 'stg' });
+  const claude = fakeClaude([]);
+  const r = runNode(PANEL, { args: ['--range', first, second, '--ticket-file', FIXTURE], cwd: repo, env: { CLAUDE_BIN: claude.bin, PATH: gh.path } });
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.deepEqual(gh.calls(), []);
+  assert.match(r.stdout, /"Fit to the ticket" covers the whole branch: 1 commit\(s\) vs dev\b/);
 });
 
 test('when the pushed head is the base itself, the ticket reviewer sees the push diff', () => {
