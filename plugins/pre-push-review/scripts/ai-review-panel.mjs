@@ -794,7 +794,8 @@ if (cut.omitted.length || cut.partial) {
 /**
  * The ref the pushed branch merges into, for the ticket review: --base, else the PR's base, else
  * the one of the default branch, origin/HEAD and the usual names that the head is fewest commits
- * past (a tie keeps the earlier one). '' when none exists locally.
+ * past (a tie keeps the earlier one; one that already contains the head only as a last resort).
+ * '' when none exists locally.
  */
 let baseRefMemo;
 function ticketBaseRef() {
@@ -823,14 +824,20 @@ function findBaseRef() {
     'master',
   ];
   // The branch was cut from the candidate it is fewest commits past; a tie keeps the earlier one.
+  // A candidate that already contains the head (0 commits, e.g. the branch was merged into it)
+  // has no whole-branch view to give, so it is used only when no other candidate is left.
   const head = reviewMode === 'range' ? rangeHead : 'HEAD';
   let best = { ref: '', distance: Infinity };
+  let containsHead = '';
   for (const ref of new Set(names.map(localRef).filter(Boolean))) {
     const mergeBase = run(`git merge-base ${ref} ${head}`);
     const count = mergeBase ? run(`git rev-list --count ${mergeBase}..${head}`) : '';
-    if (/^\d+$/.test(count) && Number(count) < best.distance) best = { ref, distance: Number(count) };
+    if (!/^\d+$/.test(count)) continue;
+    const distance = Number(count);
+    if (distance === 0) containsHead ||= ref;
+    else if (distance < best.distance) best = { ref, distance };
   }
-  return best.ref;
+  return best.ref || containsHead;
 }
 
 /**

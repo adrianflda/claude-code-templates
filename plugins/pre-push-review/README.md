@@ -193,7 +193,9 @@ sees the design again. So it reviews everything on the branch since it left its 
 push. The base is `--base`/the PR's base when given, else the PR of the pushed branch. Without
 one, it is the branch the push was most likely cut from: of the repository's default branch
 (`gh repo view`), `origin/HEAD`, `dev`, `develop`, `main` and `master` that exist locally, the
-one the head is fewest commits past (on a tie, the earlier in that list). A branch cut from `dev`
+one the head is fewest commits past (on a tie, the earlier in that list). A candidate that already
+contains the head (say, the pushed branch was merged into it) is used only when nothing else is left.
+A branch cut from `dev`
 in a repository whose default is `stg` is reviewed against `dev`, not against every commit `stg`
 lacks. The output says what it covered (`"Fit to the ticket"
 covers the whole branch: 9 commit(s) vs origin/dev`). The other reviewers still see only the push.

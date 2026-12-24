@@ -436,6 +436,43 @@ test('the PR base wins even when another candidate is nearer, and gh is not aske
   assert.ok(!gh.calls().some((a) => a[0] === 'repo'), 'gh repo view is not called');
 });
 
+test('a candidate that already contains the head is used only as a last resort', () => {
+  // The branch was merged into dev (dev fast-forwarded onto it) and is pushed again.
+  const { repo, first, second } = stgDevRepo();
+  git(repo, 'branch', '-f', 'dev', second);
+  const gh = fakeGh({ issues: ISSUE_76, defaultBranch: 'stg' });
+  const claude = fakeClaude([]);
+  const r = runNode(PANEL, { args: ['--range', first, second], cwd: repo, env: { CLAUDE_BIN: claude.bin, PATH: gh.path } });
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /"Fit to the ticket" covers the whole branch: 4 commit\(s\) vs stg\b/);
+});
+
+test('outside --range the distance is measured from HEAD', () => {
+  const { repo } = stgDevRepo();
+  // dev is on the remote, so only the feature commit is unpushed (what --branch reviews).
+  git(repo, 'update-ref', 'refs/remotes/origin/dev', 'dev');
+  const gh = fakeGh({ issues: ISSUE_76, defaultBranch: 'stg' });
+  const claude = fakeClaude([]);
+  const r = runNode(PANEL, { args: ['--branch', '--no-post'], cwd: repo, env: { CLAUDE_BIN: claude.bin, PATH: gh.path } });
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Reviewing 1 commit\(s\) being pushed/);
+  assert.match(r.stdout, /"Fit to the ticket" covers the whole branch: 1 commit\(s\) vs origin\/dev\b/);
+});
+
+test('a PR base that does not exist locally falls back to the nearest candidate', () => {
+  const { repo, first, second } = stgDevRepo();
+  const gh = fakeGh({ issues: ISSUE_76, defaultBranch: 'stg', pr: { number: 9, baseRefName: 'release', title: 'Flags', body: 'Closes #76' } });
+  const claude = fakeClaude([]);
+  const r = runNode(PANEL, {
+    args: ['--range', first, second],
+    cwd: repo,
+    env: { CLAUDE_BIN: claude.bin, PATH: gh.path, AI_REVIEW_PUSH_REF: 'refs/heads/feat/76-feature-flags' },
+  });
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.ok(gh.calls().some((a) => a.join(' ') === 'repo view Acme/backend --json defaultBranchRef -q .defaultBranchRef.name'));
+  assert.match(r.stdout, /"Fit to the ticket" covers the whole branch: 1 commit\(s\) vs dev\b/);
+});
+
 test('an offline replay picks the nearest candidate without calling gh', () => {
   const { repo, first, second } = stgDevRepo();
   git(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/stg');
