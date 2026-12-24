@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-23T03:09:06.354020+00:00",
-  "totalJobs": 117,
+  "lastUpdated": "2026-12-24T03:09:03.932272+00:00",
+  "totalJobs": 112,
   "sources": [
     "Anthropic",
     "HackerNews",
@@ -194,44 +194,6 @@
       "companyIcon": "https://www.anthropic.com/favicon.ico"
     },
     {
-      "id": "rok-remote-it-compliance-operations-lead-ethena-1139252",
-      "company": "Ethena",
-      "position": "IT & Compliance Operations Lead",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Who we are We’re Ethena, an AI platform that’s revolutionizing the Compliance space. Our team of agents helps Compliance and People leaders run proactive Compliance programs that drive real behavior change. From Policies and Disclosures to Training, Hotline, and Analytics, our agents work together...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-it-compliance-operations-lead-ethena-1139252",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-it-compliance-operations-lead-ethena-1139252",
-      "postedAt": "2026-12-19T02:20:08+00:00",
-      "tags": [],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-senior-full-stack-software-engineer-c-net-and-angular-motorola-solutions-1139236",
-      "company": "Motorola Solutions",
-      "position": "Senior Full Stack Software Engineer (C#/.NET and Angular)",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Company Overview At Motorola Solutions, we believe that everything starts with our people. We’re a global close-knit community, united by the relentless pursuit to help keep people safer everywhere. We build and connect technologies to help protect people, property and places. Our solutions foster...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-full-stack-software-engineer-c-net-and-angular-motorola-solutions-1139236",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-full-stack-software-engineer-c-net-and-angular-motorola-solutions-1139236",
-      "postedAt": "2026-12-18T13:40:09+00:00",
-      "tags": [
-        "TypeScript",
-        "Rust",
-        "Azure",
-        "Claude Code",
-        "Cursor",
-        "Copilot",
-        "Angular"
-      ],
-      "companyIcon": ""
-    },
-    {
       "id": "anth-5510279008",
       "company": "Anthropic",
       "position": "Legal Operations Engineer",
@@ -402,31 +364,6 @@
         "Anthropic"
       ],
       "companyIcon": "https://www.anthropic.com/favicon.ico"
-    },
-    {
-      "id": "hn-50818380",
-      "company": "TalentGro Global",
-      "position": "Senior Full Stack Developer",
-      "location": "Zirakpur, India",
-      "remote": false,
-      "salary": "",
-      "description": "HOW TO APPLY: Email your resume + proposal to contact@talentgroglobal.com Subject: Senior Full Stack Developer - Your Name. In the proposal: who you are, what you have built, your GitHub link and portfolio. TalentGro Global is an edtech company. We help schools, colleges and universities map each...",
-      "applyUrl": "https://news.ycombinator.com/item?id=50818380",
-      "source": "HackerNews",
-      "sourceUrl": "https://news.ycombinator.com/item?id=50818380",
-      "postedAt": "2026-12-09T04:24:25+00:00",
-      "tags": [
-        "React",
-        "Next.js",
-        "TypeScript",
-        "Node.js",
-        "PostgreSQL",
-        "AWS",
-        "Docker",
-        "Claude Code",
-        "Redis"
-      ],
-      "companyIcon": ""
     },
     {
       "id": "anth-5505465008",
@@ -715,57 +652,26 @@
       "companyIcon": ""
     },
     {
-      "id": "wwr-maven-clinic-manager-payments-reconciliation?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-      "company": "Maven Clinic",
-      "position": "Manager, Payments & Reconciliation",
-      "location": "Remote",
-      "remote": true,
-      "salary": "$115,000 - $130,000",
-      "description": "Headquarters: Remote Maven Clinic is the world's largest virtual clinic for women and families on a mission to make healthcare work for all of us. Through Maven Enterprise, the company partners with more than 2,300 employers and health plans to provide end-to-end women's and family health programs...",
-      "applyUrl": "https://weworkremotely.com/remote-jobs/maven-clinic-manager-payments-reconciliation?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-      "source": "WeWorkRemotely",
-      "sourceUrl": "https://weworkremotely.com/remote-jobs/maven-clinic-manager-payments-reconciliation?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-      "postedAt": "2026-11-23T18:31:47+00:00",
-      "tags": [],
-      "companyIcon": ""
-    },
-    {
-      "id": "wwr-affirm-analytics-lead-full-stack-1?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-      "company": "Affirm",
-      "position": "Analytics Lead, Full Stack",
-      "location": "Remote",
-      "remote": true,
-      "salary": "$145,000 - $205,000",
-      "description": "Headquarters: Remote Canada At Affirm, we exist for the moments that matter—giving people a clear, predictable way to pay over time, with no hidden fees, no surprises, and no tradeoffs on what matters most. We are seeking a highly motivated and analytical individual to join our Growth Analytics...",
-      "applyUrl": "https://weworkremotely.com/remote-jobs/affirm-analytics-lead-full-stack-1?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-      "source": "WeWorkRemotely",
-      "sourceUrl": "https://weworkremotely.com/remote-jobs/affirm-analytics-lead-full-stack-1?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-      "postedAt": "2026-11-23T06:02:30+00:00",
-      "tags": [
-        "Python",
-        "Rust",
-        "Go",
-        "Cursor"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "wwr-affirm-analytics-lead-full-stack?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-      "company": "Affirm",
-      "position": "Analytics Lead, Full Stack",
+      "id": "wwr-beyondtrust-software-development-engineer?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
+      "company": "BeyondTrust",
+      "position": "Software Development Engineer",
       "location": "Remote",
       "remote": true,
       "salary": "",
-      "description": "Headquarters: Remote UK At Affirm, we exist for the moments that matter—giving people a clear, predictable way to pay over time, with no hidden fees, no surprises, and no tradeoffs on what matters most. We are seeking a highly motivated and analytical individual to join our Growth Analytics...",
-      "applyUrl": "https://weworkremotely.com/remote-jobs/affirm-analytics-lead-full-stack?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
+      "description": "Headquarters: Remote United Kingdom BeyondTrust is a place where you can bring your purpose to life through the work that you do, creating a safer world through our cybersecurity SaaS portfolio. Our culture of flexibility, trust, and continual learning means you will be recognized for your growth,...",
+      "applyUrl": "https://weworkremotely.com/remote-jobs/beyondtrust-software-development-engineer?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
       "source": "WeWorkRemotely",
-      "sourceUrl": "https://weworkremotely.com/remote-jobs/affirm-analytics-lead-full-stack?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-      "postedAt": "2026-11-23T06:02:20+00:00",
+      "sourceUrl": "https://weworkremotely.com/remote-jobs/beyondtrust-software-development-engineer?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
+      "postedAt": "2026-11-25T06:01:16+00:00",
       "tags": [
-        "Python",
+        "TypeScript",
         "Rust",
-        "Go",
-        "Cursor"
+        "AWS",
+        "Azure",
+        "Claude Code",
+        "Copilot",
+        "Java",
+        "Angular"
       ],
       "companyIcon": ""
     },
