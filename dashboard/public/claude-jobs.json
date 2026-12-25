@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-24T03:09:03.932272+00:00",
-  "totalJobs": 112,
+  "lastUpdated": "2026-12-25T03:09:03.662583+00:00",
+  "totalJobs": 111,
   "sources": [
     "Anthropic",
     "HackerNews",
@@ -8,6 +8,23 @@
     "WeWorkRemotely"
   ],
   "jobs": [
+    {
+      "id": "rok-remote-senior-people-operations-specialist-model-n-1139475",
+      "company": "Model N",
+      "position": "Senior People Operations Specialist",
+      "location": "Remote",
+      "remote": true,
+      "salary": "",
+      "description": "Build What Matters at Model N At Model N, we help life sciences companies solve complex revenue challenges so they can operate smarter and bring important innovations to market faster. We are looking for people who like practical problem solving, cross-functional work, and seeing the impact of what...",
+      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-people-operations-specialist-model-n-1139475",
+      "source": "RemoteOK",
+      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-people-operations-specialist-model-n-1139475",
+      "postedAt": "2026-12-23T18:20:20+00:00",
+      "tags": [
+        "Copilot"
+      ],
+      "companyIcon": ""
+    },
     {
       "id": "rok-remote-incident-and-security-operations-lead-xsolla-1139389",
       "company": "Xsolla",
@@ -124,47 +141,6 @@
       "postedAt": "2026-12-21T01:40:08+00:00",
       "tags": [
         "Rust"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-staff-engineer-tech-lead-hazardhub-guidewire-1139336",
-      "company": "Guidewire",
-      "position": "Staff Engineer / Tech Lead- HazardHub",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Summary Guidewire is seeking a Staff Engineer / Tech Lead to own agency in the engineering behind HazardHub, the P&C insurance industry’s most comprehensive API for property risk data, casualty risk data, and hazard risk scoring. You’ll bring deep expertise in designing, architecting, building, and...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-staff-engineer-tech-lead-hazardhub-guidewire-1139336",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-staff-engineer-tech-lead-hazardhub-guidewire-1139336",
-      "postedAt": "2026-12-20T14:00:08+00:00",
-      "tags": [
-        "Python",
-        "Rust",
-        "PostgreSQL",
-        "AWS",
-        "Kubernetes",
-        "Ruby",
-        "GraphQL"
-      ],
-      "companyIcon": ""
-    },
-    {
-      "id": "rok-remote-senior-manager-product-design-ai-buildertrend-1139332",
-      "company": "Buildertrend",
-      "position": "Senior Manager, Product Design - AI",
-      "location": "Remote",
-      "remote": true,
-      "salary": "",
-      "description": "Compensation: $180,000-$210,000 per year Location: United States – Remote or Omaha, NE - Hybrid The job: As Senior Manager, Product Design, AI at Buildertrend, you'll lead design for how builders work with AI agents. Agents will take on more of the work of running a construction business (drafting,...",
-      "applyUrl": "https://remoteOK.com/remote-jobs/remote-senior-manager-product-design-ai-buildertrend-1139332",
-      "source": "RemoteOK",
-      "sourceUrl": "https://remoteok.com/remote-jobs/remote-senior-manager-product-design-ai-buildertrend-1139332",
-      "postedAt": "2026-12-20T12:40:09+00:00",
-      "tags": [
-        "Rust",
-        "AWS"
       ],
       "companyIcon": ""
     },
@@ -531,12 +507,12 @@
     },
     {
       "id": "hn-50740373",
-      "company": "*No longer accepting new applications*",
+      "company": "Via Agentic",
       "position": "AI Engineer",
-      "location": "On-site",
+      "location": "Los Angeles, CA (MUST BE BASED IN LA OR WILL NOT BE CONSIDERED AT THIS TIME",
       "remote": false,
-      "salary": "$120k–$190k",
-      "description": "Via Agentic | AI Engineer (Forward Deployed) | Los Angeles, CA | Hybrid, client sites | Full-time or contract | $120k–$190k + health, 401(k) | https://via-agentic.io We're a small AI consultancy building agents and automations, currently focused on the real estate segment. You'd be one of our first...",
+      "salary": "$120k–$160k",
+      "description": "We're a small AI consultancy building agents and automations, currently focused on the real estate segment. You'd be one of our first engineers, working directly with the founder: run discovery with clients, then ship production systems in weeks with n8n, Claude/OpenAI/Gemini and custom Python or...",
       "applyUrl": "https://news.ycombinator.com/item?id=50740373",
       "source": "HackerNews",
       "sourceUrl": "https://news.ycombinator.com/item?id=50740373",
