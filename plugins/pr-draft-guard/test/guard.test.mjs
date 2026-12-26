@@ -221,7 +221,9 @@ const BASES_MAP = {
   '#1': 'development', '#2': 'dev', '#3': 'develop', '#': 'development',
   '#10': 'staging', '#11': 'stg', '#12': 'production', '#13': 'prod', '#14': 'main',
   '#15': 'release/landing', '#16': 'Development', '#17': 'developer',
-  'Matchbox-Virtual/x#1': 'development', 'Matchbox-Virtual/x#10': 'staging',
+  // Repo-qualified keys answer differently from the same number without -R, so a lost -R shows.
+  '#20': 'staging', 'Matchbox-Virtual/x#20': 'development',
+  '#21': 'development', 'Matchbox-Virtual/x#21': 'staging',
 };
 const withGh = { env: { PATH: `${FAKE_BIN}:${process.env.PATH}`, FAKE_GH_BASES: JSON.stringify(BASES_MAP) } };
 
@@ -229,9 +231,9 @@ test('gh pr merge is allowed only when GitHub says the base is dev, develop or d
   allowed('gh pr merge 1 --merge', withGh);
   allowed('gh pr merge 2 --squash --delete-branch', withGh);
   allowed('gh pr merge 3 --merge', withGh);
-  allowed('gh pr merge --merge', withGh); // current branch's PR
-  allowed('gh pr merge 1 -R Matchbox-Virtual/x --merge', withGh);
-  allowed('gh -R Matchbox-Virtual/x pr merge 1 --merge', withGh);
+  allowed('gh pr merge 20 -R Matchbox-Virtual/x --merge', withGh);
+  allowed('gh -R Matchbox-Virtual/x pr merge 20 --merge', withGh);
+  allowed('gh pr merge 20 --repo Matchbox-Virtual/x --squash -d', withGh);
 });
 
 test('gh pr merge into staging, stg, production, prod, main or any other base is blocked', () => {
@@ -239,7 +241,8 @@ test('gh pr merge into staging, stg, production, prod, main or any other base is
     const r = blocked(`gh pr merge ${n} --merge`, withGh);
     assert.match(r.stderr, /dev, develop or development/);
   }
-  blocked('gh pr merge 10 -R Matchbox-Virtual/x --merge', withGh);
+  blocked('gh pr merge 21 -R Matchbox-Virtual/x --merge', withGh);
+  blocked('gh -R Matchbox-Virtual/x pr merge 21 --merge', withGh);
 });
 
 test('gh pr merge is blocked when the base cannot be read (fail closed)', () => {
@@ -266,4 +269,20 @@ test('gh pr ready follows the same base rule; --undo is always allowed', () => {
 test('API merges stay blocked even into development', () => {
   blocked('gh api -X PUT repos/o/r/pulls/1/merge', withGh);
   blocked(`gh api graphql -f query='mutation { mergePullRequest(input:{pullRequestId:"x"}) { clientMutationId } }'`, withGh);
+});
+
+test('only the canonical merge/ready shape is trusted: other spellings that could change the PR are blocked', () => {
+  blocked('gh pr merge 21 -RMatchbox-Virtual/x --merge', withGh);
+  blocked('gh pr merge 21 -R=Matchbox-Virtual/x --merge', withGh);
+  blocked('gh pr merge 21 --repo=Matchbox-Virtual/x --merge', withGh);
+  blocked('gh pr merge 1 -R Matchbox-Virtual/x -R o/other --merge', withGh);
+  blocked('gh pr merge --merge', withGh); // no PR number
+  blocked('gh pr merge https://github.com/o/r/pull/1 --merge', withGh);
+  blocked('gh pr merge feature/x --merge', withGh);
+  blocked('gh pr merge 1', withGh); // no method
+  blocked('gh pr merge 1 --merge --squash', withGh);
+  blocked('gh pr merge 1 --merge --subject x', withGh);
+  blocked('gh pr merge 1 --merge --match-head-commit abc', withGh);
+  blocked('gh pr merge 1 --merge -b body', withGh);
+  blocked('gh pr ready 1 --repo=Matchbox-Virtual/x', withGh);
 });

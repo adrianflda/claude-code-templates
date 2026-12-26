@@ -11,7 +11,8 @@
  *   - `gh pr merge` and `gh pr ready` (taking a PR out of draft), EXCEPT when GitHub reports the
  *     PR's base branch as exactly dev, develop or development (the human's standing permission,
  *     2026-12-26). Even then the command must be the only one in the call, carry no environment
- *     assignments, and use neither --auto nor --admin. A base that cannot be read blocks.
+ *     assignments, and have the one canonical shape of canonicalMergeOrReady (PR number, separate
+ *     -R/--repo, no --auto/--admin/other flags). A base that cannot be read blocks.
  *     `gh pr ready --undo` is always allowed.
  *   - `gh api` calls that merge or mark ready (REST .../pulls/N/merge unless GET, which is
  *     gh's default when no body is passed;
@@ -97,15 +98,41 @@ function isDraftCreate(args) {
   return draft;
 }
 
-/** Reads the PR's base branch from GitHub, selecting the PR exactly as the gh command would. */
-function prBase(args, pos, cwd) {
-  const view = ['pr', 'view'];
-  if (pos[2] !== undefined) view.push(pos[2]);
+/**
+ * The one shape a merge/ready into a development branch may take, so the PR the guard looks up is
+ * certainly the PR gh acts on:
+ *   gh [-R|--repo owner/name] pr merge <number> [-R|--repo owner/name] (--merge|--squash|--rebase) [--delete-branch]
+ *   gh [-R|--repo owner/name] pr ready <number> [-R|--repo owner/name]
+ * Separate tokens only (no `-Rx`, `-R=x`, `--repo=x`), a PR number (no URL or branch), at most one
+ * repo, no other flag. Returns { number, repo } or null.
+ */
+function canonicalMergeOrReady(args, sub) {
+  let repo = null;
+  const rest = [];
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '-R' || args[i] === '--repo') view.push('-R', args[i + 1]);
-    else if (args[i].startsWith('--repo=')) view.push('-R', args[i].slice(7));
+    const w = args[i];
+    if (w === '-R' || w === '--repo') {
+      if (repo !== null || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(args[i + 1] || '')) return null;
+      repo = args[++i];
+      continue;
+    }
+    rest.push(w);
   }
-  view.push('--json', 'baseRefName', '-q', '.baseRefName');
+  if (rest[0] !== 'pr' || rest[1] !== sub || !/^[1-9][0-9]*$/.test(rest[2] || '')) return null;
+  const flags = rest.slice(3);
+  if (sub === 'merge') {
+    const methods = flags.filter((f) => f === '--merge' || f === '--squash' || f === '--rebase');
+    if (methods.length !== 1) return null;
+    if (flags.some((f) => !['--merge', '--squash', '--rebase', '--delete-branch', '-d'].includes(f))) return null;
+  } else if (flags.length) {
+    return null;
+  }
+  return { number: rest[2], repo };
+}
+
+/** Reads the PR's base branch from GitHub for exactly that PR number and repo. */
+function prBase({ number, repo }, cwd) {
+  const view = ['pr', 'view', number, ...(repo ? ['-R', repo] : []), '--json', 'baseRefName', '-q', '.baseRefName'];
   try {
     return execFileSync('gh', view, {
       cwd: cwd || process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20_000,
@@ -116,13 +143,16 @@ function prBase(args, pos, cwd) {
 }
 
 /** null when this merge/ready may run; otherwise the reason it may not. */
-function devBaseOnly(what, args, pos, ctx) {
+function devBaseOnly(what, sub, args, ctx) {
   const deny = (why) => `${what} is allowed only into dev, develop or development: ${why} ` +
     'Staging, stg, production, prod, main and every other base are merged by the human.';
   if (ctx.commandCount !== 1) return deny('it must be the only command in the call.');
   if (Object.keys(ctx.assigns).length) return deny('it must not carry environment assignments.');
-  if (args.some((w) => /^--(auto|admin)(=|$)/.test(w))) return deny('--auto and --admin are never allowed.');
-  const base = prBase(args, pos, ctx.cwd);
+  const pr = canonicalMergeOrReady(args, sub);
+  if (!pr) {
+    return deny(`use exactly \`gh pr ${sub} <number> [-R owner/name]${sub === 'merge' ? ' --merge|--squash|--rebase [--delete-branch]' : ''}\` (no --auto, --admin or other flags).`);
+  }
+  const base = prBase(pr, ctx.cwd);
   if (!base) return deny("the guard could not read the PR's base branch from GitHub.");
   if (!MERGEABLE_BASES.has(base)) return deny(`this PR's base is "${base}".`);
   return null;
@@ -135,8 +165,8 @@ function checkGh(args, ctx) {
     if ((sub === 'create' || sub === 'new') && !isDraftCreate(args)) {
       return 'gh pr create must open the PR as a draft: add --draft. Every PR is a draft; the human decides when it is ready.';
     }
-    if (sub === 'merge') return devBaseOnly('gh pr merge', args, pos, ctx);
-    if (sub === 'ready' && !args.includes('--undo')) return devBaseOnly('gh pr ready', args, pos, ctx);
+    if (sub === 'merge') return devBaseOnly('gh pr merge', 'merge', args, ctx);
+    if (sub === 'ready' && !args.includes('--undo')) return devBaseOnly('gh pr ready', 'ready', args, ctx);
   }
   if (pos[0] === 'api') {
     const text = args.join(' ');
