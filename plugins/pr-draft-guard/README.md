@@ -1,7 +1,7 @@
 # pr-draft-guard
 
-A rule and the hook that enforces it: **Claude opens every pull request as a draft and never
-merges one. A human does every merge.**
+A rule and the hook that enforces it: **Claude opens every pull request as a draft. It may merge
+one only into `dev`, `develop` or `development`; a human does every other merge.**
 
 A rule that lives only in a memory file or a CLAUDE.md is a rule Claude can forget. This plugin
 ships the rule together with a `PreToolUse` hook, so a slip is blocked instead of apologised for.
@@ -11,8 +11,9 @@ ships the rule together with a `PreToolUse` hook, so a slip is blocked instead o
 | Command | Why |
 |---|---|
 | `gh pr create` / `gh pr new` without `--draft` (or with `--draft=false`) | every PR is a draft |
-| `gh pr merge` (any form, `--auto` included) | the human merges |
-| `gh pr ready` (`--undo` is allowed) | taking a PR out of draft is the human's call |
+| `gh pr merge` unless GitHub reports the PR's base as exactly `dev`, `develop` or `development` | the human merges everything else |
+| `gh pr ready` under the same base rule (`--undo` is always allowed) | taking a PR out of draft for any other base is the human's call |
+| `gh pr merge` / `gh pr ready` into a development branch with `--auto`, `--admin`, an environment assignment, another command in the same call, or a base that cannot be read | the allowance is narrow and fails closed |
 | `gh api` merge / ready-for-review calls (REST `.../pulls/N/merge` unless `GET`; GraphQL `mergePullRequest`, `markPullRequestReadyForReview`, `enablePullRequestAutoMerge`) | same, through the API |
 | `git merge <base>` / `git pull <remote> <base>` while on another branch | ask before bringing a base branch into a feature branch |
 

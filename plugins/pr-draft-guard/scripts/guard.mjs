@@ -8,8 +8,11 @@
  *
  * Blocks (exit 2, reason on stderr):
  *   - `gh pr create` / `gh pr new` without --draft (or with --draft=false)
- *   - `gh pr merge` (any form, including --auto)
- *   - `gh pr ready` (taking a PR out of draft); `gh pr ready --undo` is allowed
+ *   - `gh pr merge` and `gh pr ready` (taking a PR out of draft), EXCEPT when GitHub reports the
+ *     PR's base branch as exactly dev, develop or development (the human's standing permission,
+ *     2026-12-26). Even then the command must be the only one in the call, carry no environment
+ *     assignments, and use neither --auto nor --admin. A base that cannot be read blocks.
+ *     `gh pr ready --undo` is always allowed.
  *   - `gh api` calls that merge or mark ready (REST .../pulls/N/merge unless GET, which is
  *     gh's default when no body is passed;
  *     GraphQL mergePullRequest / markPullRequestReadyForReview / enablePullRequestAutoMerge)
@@ -28,6 +31,8 @@ const DEFAULT_BASES = 'main,master,dev,develop,development,staging,stage,product
 const BASES = new Set(
   (process.env.PR_DRAFT_GUARD_BASES || DEFAULT_BASES).split(',').map((s) => s.trim()).filter(Boolean),
 );
+/** The only base branches a PR may be merged into (or marked ready for). Fixed on purpose: no env override. */
+const MERGEABLE_BASES = new Set(['dev', 'develop', 'development']);
 const GRAPHQL_FORBIDDEN = /\b(mergePullRequest|markPullRequestReadyForReview|enablePullRequestAutoMerge)\b/;
 
 function readStdin() {
@@ -92,19 +97,46 @@ function isDraftCreate(args) {
   return draft;
 }
 
-function checkGh(args) {
+/** Reads the PR's base branch from GitHub, selecting the PR exactly as the gh command would. */
+function prBase(args, pos, cwd) {
+  const view = ['pr', 'view'];
+  if (pos[2] !== undefined) view.push(pos[2]);
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '-R' || args[i] === '--repo') view.push('-R', args[i + 1]);
+    else if (args[i].startsWith('--repo=')) view.push('-R', args[i].slice(7));
+  }
+  view.push('--json', 'baseRefName', '-q', '.baseRefName');
+  try {
+    return execFileSync('gh', view, {
+      cwd: cwd || process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20_000,
+    }).trim();
+  } catch {
+    return null;
+  }
+}
+
+/** null when this merge/ready may run; otherwise the reason it may not. */
+function devBaseOnly(what, args, pos, ctx) {
+  const deny = (why) => `${what} is allowed only into dev, develop or development: ${why} ` +
+    'Staging, stg, production, prod, main and every other base are merged by the human.';
+  if (ctx.commandCount !== 1) return deny('it must be the only command in the call.');
+  if (Object.keys(ctx.assigns).length) return deny('it must not carry environment assignments.');
+  if (args.some((w) => /^--(auto|admin)(=|$)/.test(w))) return deny('--auto and --admin are never allowed.');
+  const base = prBase(args, pos, ctx.cwd);
+  if (!base) return deny("the guard could not read the PR's base branch from GitHub.");
+  if (!MERGEABLE_BASES.has(base)) return deny(`this PR's base is "${base}".`);
+  return null;
+}
+
+function checkGh(args, ctx) {
   const pos = positionals(args, GH_VALUE_FLAGS);
   if (pos[0] === 'pr') {
     const sub = pos[1];
     if ((sub === 'create' || sub === 'new') && !isDraftCreate(args)) {
       return 'gh pr create must open the PR as a draft: add --draft. Every PR is a draft; the human decides when it is ready.';
     }
-    if (sub === 'merge') {
-      return 'gh pr merge is not allowed: Claude never merges pull requests; the human does every merge. Leave the PR open as a draft and tell the user it is ready for their review.';
-    }
-    if (sub === 'ready' && !args.includes('--undo')) {
-      return 'gh pr ready is not allowed: taking a PR out of draft is the human\'s decision. Ask the user instead.';
-    }
+    if (sub === 'merge') return devBaseOnly('gh pr merge', args, pos, ctx);
+    if (sub === 'ready' && !args.includes('--undo')) return devBaseOnly('gh pr ready', args, pos, ctx);
   }
   if (pos[0] === 'api') {
     const text = args.join(' ');
@@ -167,9 +199,11 @@ function checkGit(args, assigns, cwd) {
 }
 
 function verdict(command, cwd) {
-  for (const { assigns, argv } of simpleCommands(command)) {
+  const cmds = simpleCommands(command);
+  for (const { assigns, argv } of cmds) {
     const [prog, ...args] = argv;
-    const reason = prog === 'gh' ? checkGh(args) : prog === 'git' ? checkGit(args, assigns, cwd) : null;
+    const ctx = { cwd, assigns, commandCount: cmds.length };
+    const reason = prog === 'gh' ? checkGh(args, ctx) : prog === 'git' ? checkGit(args, assigns, cwd) : null;
     if (reason) return reason;
   }
   return null;
