@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, realpathSync } from 'node:fs';
+import { chmodSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -193,4 +193,96 @@ test('it still blocks when Claude Code runs it through a symlinked plugin direct
     input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'gh pr merge 1' }, cwd: '/tmp' }), encoding: 'utf8',
   });
   assert.equal(r.status, 2, r.stderr);
+});
+
+// --- Merges into the development branches only (dev, develop, development) ---------------------
+// A fake `gh` first on PATH answers `gh pr view <sel> [-R repo] --json baseRefName -q .baseRefName`
+// from FAKE_GH_BASES ({"<repo>#<sel>": "<base>"}, repo "" when no -R; sel "" for the current branch).
+const FAKE_BIN = realpathSync(mkdtempSync(join(tmpdir(), 'prdg-gh-')));
+writeFileSync(
+  join(FAKE_BIN, 'gh'),
+  `#!/usr/bin/env node
+const a = process.argv.slice(2);
+const bases = JSON.parse(process.env.FAKE_GH_BASES || '{}');
+if (a[0] !== 'pr' || a[1] !== 'view' || !a.includes('baseRefName')) process.exit(3);
+let repo = '', sel = '';
+for (let i = 2; i < a.length; i++) {
+  if (a[i] === '-R' || a[i] === '--repo') { repo = a[++i]; continue; }
+  if (a[i] === '--json' || a[i] === '-q' || a[i] === '--jq') { i++; continue; }
+  if (!a[i].startsWith('-')) sel = a[i];
+}
+const b = bases[repo + '#' + sel];
+if (b === undefined) { process.stderr.write('no pull requests found'); process.exit(1); }
+process.stdout.write(b + '\\n');
+`,
+);
+chmodSync(join(FAKE_BIN, 'gh'), 0o755);
+const BASES_MAP = {
+  '#1': 'development', '#2': 'dev', '#3': 'develop', '#': 'development',
+  '#10': 'staging', '#11': 'stg', '#12': 'production', '#13': 'prod', '#14': 'main',
+  '#15': 'release/landing', '#16': 'Development', '#17': 'developer',
+  // Repo-qualified keys answer differently from the same number without -R, so a lost -R shows.
+  '#20': 'staging', 'Matchbox-Virtual/x#20': 'development',
+  '#21': 'development', 'Matchbox-Virtual/x#21': 'staging',
+};
+const withGh = { env: { PATH: `${FAKE_BIN}:${process.env.PATH}`, FAKE_GH_BASES: JSON.stringify(BASES_MAP) } };
+
+test('gh pr merge is allowed only when GitHub says the base is dev, develop or development', () => {
+  allowed('gh pr merge 1 --merge', withGh);
+  allowed('gh pr merge 2 --squash --delete-branch', withGh);
+  allowed('gh pr merge 3 --merge', withGh);
+  allowed('gh pr merge 20 -R Matchbox-Virtual/x --merge', withGh);
+  allowed('gh -R Matchbox-Virtual/x pr merge 20 --merge', withGh);
+  allowed('gh pr merge 20 --repo Matchbox-Virtual/x --squash -d', withGh);
+});
+
+test('gh pr merge into staging, stg, production, prod, main or any other base is blocked', () => {
+  for (const n of [10, 11, 12, 13, 14, 15, 16, 17]) {
+    const r = blocked(`gh pr merge ${n} --merge`, withGh);
+    assert.match(r.stderr, /dev, develop or development/);
+  }
+  blocked('gh pr merge 21 -R Matchbox-Virtual/x --merge', withGh);
+  blocked('gh -R Matchbox-Virtual/x pr merge 21 --merge', withGh);
+});
+
+test('gh pr merge is blocked when the base cannot be read (fail closed)', () => {
+  const r = blocked('gh pr merge 99 --merge', withGh);
+  assert.match(r.stderr, /could not read/);
+});
+
+test('gh pr merge to development is still blocked with --auto, --admin or extra commands around it', () => {
+  blocked('gh pr merge 1 --auto --merge', withGh);
+  blocked('gh pr merge 1 --admin --merge', withGh);
+  blocked('gh pr edit 1 --base staging && gh pr merge 1 --merge', withGh);
+  blocked('gh pr merge 1 --merge; gh pr merge 10 --merge', withGh);
+  blocked('GH_REPO=o/other gh pr merge 1 --merge', withGh);
+  blocked('GH_HOST=evil.example gh pr merge 1 --merge', withGh);
+});
+
+test('gh pr ready follows the same base rule; --undo is always allowed', () => {
+  allowed('gh pr ready 1', withGh);
+  blocked('gh pr ready 10', withGh);
+  blocked('gh pr ready 12', withGh);
+  allowed('gh pr ready 10 --undo', withGh);
+});
+
+test('API merges stay blocked even into development', () => {
+  blocked('gh api -X PUT repos/o/r/pulls/1/merge', withGh);
+  blocked(`gh api graphql -f query='mutation { mergePullRequest(input:{pullRequestId:"x"}) { clientMutationId } }'`, withGh);
+});
+
+test('only the canonical merge/ready shape is trusted: other spellings that could change the PR are blocked', () => {
+  blocked('gh pr merge 21 -RMatchbox-Virtual/x --merge', withGh);
+  blocked('gh pr merge 21 -R=Matchbox-Virtual/x --merge', withGh);
+  blocked('gh pr merge 21 --repo=Matchbox-Virtual/x --merge', withGh);
+  blocked('gh pr merge 1 -R Matchbox-Virtual/x -R o/other --merge', withGh);
+  blocked('gh pr merge --merge', withGh); // no PR number
+  blocked('gh pr merge https://github.com/o/r/pull/1 --merge', withGh);
+  blocked('gh pr merge feature/x --merge', withGh);
+  blocked('gh pr merge 1', withGh); // no method
+  blocked('gh pr merge 1 --merge --squash', withGh);
+  blocked('gh pr merge 1 --merge --subject x', withGh);
+  blocked('gh pr merge 1 --merge --match-head-commit abc', withGh);
+  blocked('gh pr merge 1 --merge -b body', withGh);
+  blocked('gh pr ready 1 --repo=Matchbox-Virtual/x', withGh);
 });

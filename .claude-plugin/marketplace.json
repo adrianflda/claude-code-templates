@@ -51,7 +51,7 @@
       "name": "pr-draft-guard",
       "source": "./plugins/pr-draft-guard",
       "description": "Rule + hook: every pull request Claude opens is a draft; Claude never merges or un-drafts one, and asks before merging a base branch into a feature branch.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "category": "rule-guards",
       "keywords": ["rules", "guard", "hooks", "pull-request", "draft", "merge", "gh"]
     },
