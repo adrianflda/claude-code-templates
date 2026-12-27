@@ -220,10 +220,13 @@ function workDirs(cmds, cwd) {
 
 // Path-like tokens of the raw text, including those inside quoted code (`open('link','a')`).
 const PATH_TOKEN = /[^\s'"`;&|<>(),=]+/g;
-const MAX_TOKENS = 256;
+// Sized for a large heredoc (a rewritten test file or spec has hundreds of distinct tokens): a lookup is a
+// few stat calls, memoized. 256 was too low (2026-12-17/18: long heredocs that wrote elsewhere were refused).
+const MAX_TOKENS = 4096;
 /** True when some literal token of the raw text reaches the transcripts on disk: an alias of the
  * transcript, or a path into the projects folder (a folder too: `cd` into it, a glob under it). Past
- * MAX_TOKENS distinct tokens the answer is yes (only the text heuristics are armed, nothing blocks). */
+ * MAX_TOKENS distinct tokens the answer is yes, which only arms the write-target checks (writesIn): the
+ * verdict is still decided by where the command writes, never by its size or by being a heredoc. */
 function diskMention(command, ctx) {
   // Read twice: split at quotes (code such as open('link','a')) and with quotes dropped ("$PWD"/link).
   const tokens = new Set([...(command.match(PATH_TOKEN) || []), ...(command.replace(/['"]/g, '').match(PATH_TOKEN) || [])]);
