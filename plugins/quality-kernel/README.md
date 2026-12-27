@@ -310,6 +310,17 @@ After approval every feature is `design: settled`, and develop calls
 appears during the build that the plan could not have foreseen, which should be rare; develop then
 tells the human which decision and why.
 
+### Scope: ticket AND wiki decisions, re-checked on every contract change
+
+The designer tags each contract piece `REQUESTED` / `IMPLIED` / `UNREQUESTED` / `CONTRADICTED` with
+the quoted source line. Sources are the ticket plus, when `PRODUCT_DECISIONS_GLOBS` is set
+(colon-separated globs of the wiki's decision files, e.g. `~/wiki/development/epics/*/decisions.md`),
+the decision entries that cite an id the ticket or contract cites (`scripts/product-sources.mjs`,
+byte-identical to the pre-push-review copy). After the intention gate, any repair round or review
+response that changes the contract goes through `scripts/ac-diff.mjs --old <approved> --new <revised>`
+(exit 3 = criteria added or changed); forge re-runs the fit check on exactly those, and an
+`UNREQUESTED` or `CONTRADICTED` addition stops for a human decision (keep / cut / follow-up ticket).
+
 ## Gates & hooks
 
 Automatic, always on (no invocation needed):

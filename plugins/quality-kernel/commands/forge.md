@@ -81,6 +81,14 @@ Communication model:
      blind review and the designer on the new text before continuing. Write the pick
      under `## Chosen option`; that file is the coder's constraint and the architect's
      reference design.
+   - **Scope re-check (every later contract change)** — whenever a repair round, a review
+     response or the human's edit changes an approved contract, run
+     `node <plugin>/scripts/ac-diff.mjs --old <approved spec> --new <revised spec>` (keep the
+     approved text as `<spec>.approved.md`). Exit 3 means criteria were added or changed: re-run
+     the designer's fit check on exactly those criteria (ticket plus wiki decisions,
+     REQUESTED / IMPLIED / UNREQUESTED / CONTRADICTED with the quoted line). Any `UNREQUESTED` or
+     `CONTRADICTED` addition STOPS for a human decision: keep, cut, or open a follow-up ticket.
+     An agent never keeps one by itself, and "a review found a hole" is not a source line.
    - A blocker left in the contract must be waived
    by the human explicitly, never by an agent. Exit 2 (a reviewer could not run or
    answered off-format) means not reviewed: re-run, do not proceed as if it passed.
